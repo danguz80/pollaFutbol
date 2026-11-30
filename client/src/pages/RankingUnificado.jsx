@@ -99,7 +99,50 @@ export default function RankingUnificado() {
       ) : ranking.length === 0 ? (
         <div className="alert alert-info text-center">Todavía no hay puntos registrados en ninguna competencia.</div>
       ) : (
-        <div className="table-responsive">
+        <>
+          {/* Pantallas angostas (celulares, incluido el panel exterior de un
+              plegable): tarjetas apiladas en vez de una tabla ancha -- así se
+              usa el alto disponible en vez de forzar scroll horizontal. */}
+          <div className="d-md-none">
+            {rankingOrdenado.map((jugador, idx) => {
+              const posicion = idx + 1;
+              const foto = fotoUrl(jugador.foto_perfil);
+              return (
+                <div key={jugador.id} className={`card mb-2 ${posicion <= 3 ? 'border-warning bg-warning bg-opacity-10' : ''}`}>
+                  <div className="card-body py-2 px-3">
+                    <div className="d-flex align-items-center gap-2 mb-2">
+                      <span className="fw-bold text-center" style={{ minWidth: 28 }}>
+                        {medalla(posicion) || `#${posicion}`}
+                      </span>
+                      {foto && (
+                        <img
+                          src={foto}
+                          alt={jugador.nombre}
+                          style={{ width: 32, height: 32, borderRadius: '50%', objectFit: 'cover', border: '2px solid #ddd', flexShrink: 0 }}
+                        />
+                      )}
+                      <span className="fw-bold flex-grow-1">{jugador.nombre}</span>
+                      <span className={`badge fs-6 ${modo === 'total' ? 'bg-primary' : 'bg-secondary'}`}>
+                        {jugador.puntos_totales} pts
+                      </span>
+                    </div>
+                    <div className="d-flex flex-wrap gap-2 small">
+                      <span className="text-muted">🏆 Nacional: <strong className="text-dark">{jugador.puntos_nacional}</strong></span>
+                      <span className="text-muted">🔴 Libertadores: <strong className="text-dark">{jugador.puntos_libertadores}</strong></span>
+                      <span className="text-muted">🟢 Sudamericana: <strong className="text-dark">{jugador.puntos_sudamericana}</strong></span>
+                      <span className="text-muted">🌍 Mundial: <strong className="text-dark">{jugador.puntos_mundial}</strong></span>
+                      <span className="text-muted">Competencias: <strong className="text-dark">{jugador.competencias_jugadas}</strong></span>
+                      <span className="text-muted">
+                        Promedio: <strong className={modo === 'promedio' ? 'text-primary' : 'text-dark'}>{jugador.promedio.toFixed(2)}</strong>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="table-responsive d-none d-md-block">
           <table className="table table-hover align-middle">
             <thead className="table-dark">
               <tr>
@@ -161,7 +204,8 @@ export default function RankingUnificado() {
               })}
             </tbody>
           </table>
-        </div>
+          </div>
+        </>
       )}
     </div>
   );
