@@ -317,13 +317,17 @@ router.post('/:jornadaNumero', verifyToken, checkRole('admin'), async (req, res)
         WHERE lp.usuario_id = $1 AND lj.numero = $2
       `, [usuario.id, jornadaNumero]);
       
-      // Puntos de clasificación (equipos que avanzan)
+      // Puntos de clasificación (equipos que avanzan). CAMPEON/SUBCAMPEON se
+      // excluyen acá: para J10 esos puntos se suman por separado más abajo
+      // desde libertadores_predicciones_campeon -- incluirlos de las dos
+      // tablas los contaba doble.
       const puntosClasificacionResult = await pool.query(`
         SELECT COALESCE(SUM(puntos), 0) as puntos_clasificacion
         FROM libertadores_puntos_clasificacion
         WHERE usuario_id = $1 AND jornada_numero = $2
+          AND fase_clasificado NOT IN ('CAMPEON', 'SUBCAMPEON')
       `, [usuario.id, jornadaNumero]);
-      
+
       // Para jornada 10 (FINAL), también incluir puntos de campeón y subcampeón
       let puntosCampeonSubcampeon = 0;
       let puntosPartidoFinal = 0;

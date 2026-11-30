@@ -41,8 +41,13 @@ router.get('/actual', async (req, res) => {
           FROM libertadores_pronosticos lp
           GROUP BY lp.usuario_id
           UNION ALL
+          -- CAMPEON/SUBCAMPEON se excluyen acá: esos puntos ya se suman más
+          -- abajo desde libertadores_predicciones_campeon, que es la fuente
+          -- que usa el resto del sistema (ganadoresJornadaLibertadores.js) --
+          -- sumarlos de las dos tablas los contaba doble.
           SELECT lpc.usuario_id, SUM(lpc.puntos) as total
           FROM libertadores_puntos_clasificacion lpc
+          WHERE lpc.fase_clasificado NOT IN ('CAMPEON', 'SUBCAMPEON')
           GROUP BY lpc.usuario_id
           UNION ALL
           SELECT usuario_id, COALESCE(puntos_campeon, 0) + COALESCE(puntos_subcampeon, 0) as total

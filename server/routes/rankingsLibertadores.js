@@ -215,9 +215,13 @@ router.get('/actual', async (req, res) => {
         GROUP BY lp.usuario_id
       ) puntos_partidos ON u.id = puntos_partidos.usuario_id
       LEFT JOIN (
+        -- CAMPEON/SUBCAMPEON se excluyen acá: esos puntos ya se suman más
+        -- abajo desde libertadores_predicciones_campeon (puntos_campeon) --
+        -- sumarlos de las dos tablas los contaba doble.
         SELECT lpc.usuario_id, SUM(lpc.puntos) as total
         FROM libertadores_puntos_clasificacion lpc
         WHERE lpc.jornada_numero <= $1
+          AND lpc.fase_clasificado NOT IN ('CAMPEON', 'SUBCAMPEON')
         GROUP BY lpc.usuario_id
       ) puntos_clasificacion ON u.id = puntos_clasificacion.usuario_id
       LEFT JOIN (
