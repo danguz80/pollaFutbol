@@ -57,6 +57,7 @@ export default function Clasificacion() {
   const [calculandoGanadoresAcumulado, setCalculandoGanadoresAcumulado] = useState(false);
   const [ganadoresAcumulado, setGanadoresAcumulado] = useState(null);
   const [mostrarGanadoresAcumulado, setMostrarGanadoresAcumulado] = useState(false);
+  const [calculandoAciertosPosicion, setCalculandoAciertosPosicion] = useState(false);
   
   // Estados para modal
   const [showModal, setShowModal] = useState(false);
@@ -359,6 +360,46 @@ export default function Clasificacion() {
       alert('❌ Error al calcular los ganadores del ranking acumulado');
     } finally {
       setCalculandoGanadoresAcumulado(false);
+    }
+  };
+
+  // Calcular aciertos de posición de tabla (solo Jornada 30, fin de
+  // temporada): compara la tabla virtual de CADA jugador contra la tabla
+  // real y suma esos puntos al Puntaje Total / Ranking Acumulado.
+  const calcularAciertosPosicion = async () => {
+    if (!confirm('¿Calcular los aciertos de posición de tabla (campeón, descensos y demás posiciones) para TODOS los jugadores? Esto sumará esos puntos al Puntaje Total del Ranking Acumulado.')) {
+      return;
+    }
+
+    try {
+      setCalculandoAciertosPosicion(true);
+      const token = localStorage.getItem('token');
+      const headers = { Authorization: `Bearer ${token}` };
+
+      const response = await axios.post(
+        `${API_BASE_URL}/api/estadisticas-nacional/calcular-aciertos-posicion`,
+        {},
+        { headers }
+      );
+
+      // Recargar ranking acumulado para reflejar los puntos nuevos
+      const rankingAcumuladoRes = await fetch(`${API_BASE_URL}/api/pronosticos/ranking/general`);
+      setRankingAcumulado(await rankingAcumuladoRes.json());
+
+      const resumenTexto = (response.data.resumen || [])
+        .map(r => `${r.usuario}: +${r.puntos} pts`)
+        .join('\n');
+
+      setModalType('success');
+      setModalMessage(`✅ ${response.data.mensaje}\n\n${resumenTexto}`);
+      setShowModal(true);
+    } catch (error) {
+      console.error('Error calculando aciertos de posición:', error);
+      setModalType('error');
+      setModalMessage('❌ Error al calcular los aciertos de posición\n\n' + (error.response?.data?.error || error.message));
+      setShowModal(true);
+    } finally {
+      setCalculandoAciertosPosicion(false);
     }
   };
 
@@ -1346,6 +1387,31 @@ export default function Clasificacion() {
             ))}
           </tbody>
         </table>
+
+        {/* Calcular aciertos de tabla de posiciones (Admin, solo Jornada 30 =
+            fin de temporada, cuando ya hay tabla real completa) */}
+        {isAdmin && String(jornadaActual) === "30" && (
+          <div className="text-center mb-4">
+            <button
+              className="btn btn-info text-dark fw-bold btn-lg px-4"
+              onClick={calcularAciertosPosicion}
+              disabled={calculandoAciertosPosicion}
+            >
+              {calculandoAciertosPosicion ? (
+                <>
+                  <span className="spinner-border spinner-border-sm me-2"></span>
+                  Calculando...
+                </>
+              ) : (
+                '🎯 Calcular Aciertos de Tabla de Posiciones'
+              )}
+            </button>
+            <p className="text-muted mt-2 mb-0">
+              <small>Compara la tabla virtual de cada jugador contra la tabla real y suma puntos al Puntaje Total (1 pt por acierto, 10 pts el campeón, 4 pts cada descenso)</small>
+            </p>
+          </div>
+        )}
+
         <a href="#top" className="btn btn-link">Volver arriba</a>
       </div>
         </>

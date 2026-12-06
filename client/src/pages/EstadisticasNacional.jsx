@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
 import LastMatchsNacional from "../components/LastMatchsNacional";
 import AccesosDirectos from "../components/AccesosDirectos";
@@ -28,8 +28,8 @@ const LOGOS_EQUIPOS = {
 };
 
 const getLogoEquipo = (nombreEquipo) => {
-  // Normalizar apóstrofes: \u2019 (tipográfico) → ' (normal)
-  const nombreNormalizado = nombreEquipo?.replace(/[\u2018\u2019]/g, "'");
+  // Normalizar apóstrofes: ’ (tipográfico) → ' (normal)
+  const nombreNormalizado = nombreEquipo?.replace(/[‘’]/g, "'");
   return LOGOS_EQUIPOS[nombreNormalizado] || null;
 };
 
@@ -42,43 +42,6 @@ export default function Estadisticas() {
   const [virtualInfo, setVirtualInfo] = useState({ partidos_pronosticados: 0, total_partidos_jugados: 0 });
   const [loadingVirtual, setLoadingVirtual] = useState(true);
   const [errorVirtual, setErrorVirtual] = useState(null);
-  const [mostrarAciertos, setMostrarAciertos] = useState(false);
-
-  // Compara, equipo por equipo, la posición de "Mi Tabla Virtual" contra la
-  // posición real. 1 pt por cada acierto de posición, salvo el campeón
-  // (posición 1, 10 pts) y los 2 descensos (las 2 últimas posiciones de la
-  // tabla real, 4 pts cada uno).
-  const aciertosVirtual = useMemo(() => {
-    if (!mostrarAciertos || tablaVirtual.length === 0 || estadisticas.length === 0) return null;
-
-    const posicionRealPorEquipo = {};
-    estadisticas.forEach((e, idx) => {
-      posicionRealPorEquipo[e.equipo] = idx + 1;
-    });
-
-    const totalEquiposReal = estadisticas.length;
-    const posicionesDescenso = new Set([totalEquiposReal - 1, totalEquiposReal]);
-
-    let totalPuntos = 0;
-    const detalle = {};
-    tablaVirtual.forEach((equipo, idx) => {
-      const posicionVirtual = idx + 1;
-      const posicionReal = posicionRealPorEquipo[equipo.equipo];
-      const acierto = posicionReal !== undefined && posicionReal === posicionVirtual;
-
-      let puntos = 0;
-      if (acierto) {
-        if (posicionVirtual === 1) puntos = 10;
-        else if (posicionesDescenso.has(posicionVirtual)) puntos = 4;
-        else puntos = 1;
-        totalPuntos += puntos;
-      }
-
-      detalle[equipo.equipo] = { acierto, puntos };
-    });
-
-    return { detalle, totalPuntos };
-  }, [mostrarAciertos, tablaVirtual, estadisticas]);
 
   useEffect(() => {
     cargarEstadisticas();
@@ -149,10 +112,10 @@ export default function Estadisticas() {
   return (
     <div className="container-fluid mt-4 px-4">
       <h2 className="text-center mb-4">📊 Estadísticas - Torneo Nacional</h2>
-      
+
       {/* Accesos Directos */}
       <AccesosDirectos />
-      
+
       <div className="row g-4">
         {/* Tabla de Posiciones - Lado Izquierdo */}
         <div className="col-lg-6">
@@ -181,7 +144,7 @@ export default function Estadisticas() {
                     {estadisticas.map((equipo, index) => {
                       const logo = getLogoEquipo(equipo.equipo);
                       const diferencia = equipo.goles_favor - equipo.goles_contra;
-                      
+
                       return (
                         <tr key={equipo.equipo}>
                           <td className="text-center align-middle fw-bold">{index + 1}</td>
@@ -218,19 +181,19 @@ export default function Estadisticas() {
               </div>
             </div>
           </div>
-          
+
           {empatesPendientes && empatesPendientes.length > 0 && (
             <div className="alert alert-warning mt-3" role="alert">
               <strong>⚠️ Desempate requerido:</strong> Los siguientes equipos necesitan aplicar criterios de desempate adicionales (5-8): <strong>{empatesPendientes.join(', ')}</strong>
             </div>
           )}
-          
+
           <div className="alert alert-info mt-3">
             <small>
               <strong>Sistema de puntos:</strong> Victoria = 3 pts | Empate = 1 pt | Derrota = 0 pts
             </small>
           </div>
-          
+
           <div className="card mt-3">
             <div className="card-header bg-secondary text-white">
               <h6 className="mb-0">📋 Criterios de Desempate</h6>
@@ -266,23 +229,8 @@ export default function Estadisticas() {
       <div className="row g-4 mt-1">
         <div className="col-lg-6">
           <div className="card shadow-sm">
-            <div className="card-header bg-success text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div className="card-header bg-success text-white">
               <h5 className="mb-0">🔮 Mi Tabla de Posiciones Virtual</h5>
-              <div className="d-flex align-items-center gap-2">
-                {mostrarAciertos && aciertosVirtual && (
-                  <span className="badge bg-light text-success fs-6">
-                    Total aciertos: {aciertosVirtual.totalPuntos} pts
-                  </span>
-                )}
-                <button
-                  type="button"
-                  className="btn btn-sm btn-light"
-                  disabled={tablaVirtual.length === 0}
-                  onClick={() => setMostrarAciertos(v => !v)}
-                >
-                  {mostrarAciertos ? '🙈 Ocultar Aciertos' : '🎯 Calcular Aciertos'}
-                </button>
-              </div>
             </div>
             <div className="card-body p-0">
               {loadingVirtual ? (
@@ -314,19 +262,15 @@ export default function Estadisticas() {
                         <th className="text-center" title="Goles en Contra">GC</th>
                         <th className="text-center" title="Diferencia de Goles">DIF</th>
                         <th className="text-center fw-bold" title="Puntos">PTS</th>
-                        {mostrarAciertos && (
-                          <th className="text-center" title="Acierto de posición vs. la tabla real">Acierto</th>
-                        )}
                       </tr>
                     </thead>
                     <tbody>
                       {tablaVirtual.map((equipo, index) => {
                         const logo = getLogoEquipo(equipo.equipo);
                         const diferencia = equipo.goles_favor - equipo.goles_contra;
-                        const info = aciertosVirtual?.detalle[equipo.equipo];
 
                         return (
-                          <tr key={equipo.equipo} className={info ? (info.acierto ? 'table-success' : 'table-danger') : ''}>
+                          <tr key={equipo.equipo}>
                             <td className="text-center align-middle fw-bold">{index + 1}</td>
                             <td className="align-middle">
                               <div className="d-flex align-items-center gap-2">
@@ -353,15 +297,6 @@ export default function Estadisticas() {
                             <td className="text-center align-middle">
                               <span className="badge bg-success fs-6 px-3 py-2">{equipo.puntos}</span>
                             </td>
-                            {mostrarAciertos && (
-                              <td className="text-center align-middle">
-                                {info?.acierto ? (
-                                  <span className="badge bg-success">✅ +{info.puntos}</span>
-                                ) : (
-                                  <span className="badge bg-danger">❌ 0</span>
-                                )}
-                              </td>
-                            )}
                           </tr>
                         );
                       })}
@@ -371,16 +306,6 @@ export default function Estadisticas() {
               )}
             </div>
           </div>
-
-          {mostrarAciertos && (
-            <div className="alert alert-secondary mt-3">
-              <small>
-                <strong>Puntaje por acierto de posición:</strong> 1 pt por cada equipo acertado en su posición exacta,
-                excepto el <strong>campeón</strong> (posición 1, 10 pts) y los <strong>2 descensos</strong>
-                {' '}(las 2 últimas posiciones de la tabla real, 4 pts cada uno).
-              </small>
-            </div>
-          )}
 
           {!loadingVirtual && !errorVirtual && virtualInfo.total_partidos_jugados > 0 && (
             <div className="alert alert-info mt-3">
