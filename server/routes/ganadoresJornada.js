@@ -21,18 +21,41 @@ router.post('/acumulado', verifyToken, authorizeRoles('admin'), async (req, res)
     `);
     
     console.log('✅ Tabla ganadores_acumulado verificada');
-    
-    // Obtener el ranking acumulado TOTAL (todas las jornadas)
+
+    // La tabla de aciertos de posición se crea recién al calcularla por
+    // primera vez (ver POST /api/estadisticas-nacional/calcular-aciertos-posicion).
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS tabla_posiciones_puntos (
+        id SERIAL PRIMARY KEY,
+        usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+        equipo TEXT NOT NULL,
+        posicion_pronosticada INTEGER NOT NULL,
+        posicion_real INTEGER,
+        puntos INTEGER NOT NULL DEFAULT 0,
+        calculado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
+    // Obtener el ranking acumulado TOTAL (todas las jornadas), sumando
+    // puntos de partidos + puntos por acierto de posición de tabla (mismo
+    // criterio que GET /api/pronosticos/ranking/general, para que el
+    // campeón acumulado calculado acá coincida con lo que se ve en
+    // Clasificación). Cada fuente se pre-agrega en su propia subquery antes
+    // de unirla, para no multiplicar filas de una fuente por las de la otra.
     const rankingResult = await pool.query(`
-      SELECT 
+      SELECT
         u.id,
         u.nombre,
         u.foto_perfil,
-        COALESCE(SUM(p.puntos), 0) as puntos_acumulados
+        COALESCE(pr.total, 0) + COALESCE(tp.total, 0) as puntos_acumulados
       FROM usuarios u
-      LEFT JOIN pronosticos p ON u.id = p.usuario_id
+      LEFT JOIN (
+        SELECT usuario_id, SUM(puntos) as total FROM pronosticos GROUP BY usuario_id
+      ) pr ON pr.usuario_id = u.id
+      LEFT JOIN (
+        SELECT usuario_id, SUM(puntos) as total FROM tabla_posiciones_puntos GROUP BY usuario_id
+      ) tp ON tp.usuario_id = u.id
       WHERE u.activo_torneo_nacional = true
-      GROUP BY u.id, u.nombre, u.foto_perfil
       ORDER BY puntos_acumulados DESC, u.nombre ASC
     `);
     

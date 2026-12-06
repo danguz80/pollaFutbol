@@ -70,27 +70,44 @@ async function generarPDFCompleto(jornadaNumero) {
       [jornadaNumero]
     );
 
-    // 2. Obtener ranking acumulado (excluyendo admins) - SIN LIMIT
+    // La tabla de aciertos de posición se crea recién al calcularla por
+    // primera vez (ver POST /api/estadisticas-nacional/calcular-aciertos-posicion).
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS tabla_posiciones_puntos (
+        id SERIAL PRIMARY KEY,
+        usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+        equipo TEXT NOT NULL,
+        posicion_pronosticada INTEGER NOT NULL,
+        posicion_real INTEGER,
+        puntos INTEGER NOT NULL DEFAULT 0,
+        calculado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
+    // 2. Obtener ranking acumulado (excluyendo admins) - SIN LIMIT. Suma
+    // puntos de partidos + puntos por acierto de posición de tabla (mismo
+    // criterio que GET /api/pronosticos/ranking/general), para que coincida
+    // con lo que se ve en Clasificación.
     const rankingQuery = await pool.query(
-      `SELECT 
+      `SELECT
         u.id,
         u.nombre AS usuario,
         u.foto_perfil,
-        COALESCE(SUM(p.puntos), 0) as puntaje_total,
-        ROW_NUMBER() OVER (ORDER BY COALESCE(SUM(p.puntos), 0) DESC, u.nombre ASC) AS posicion
+        COALESCE(pr.total, 0) + COALESCE(tp.total, 0) as puntaje_total,
+        ROW_NUMBER() OVER (ORDER BY COALESCE(pr.total, 0) + COALESCE(tp.total, 0) DESC, u.nombre ASC) AS posicion
       FROM usuarios u
-      LEFT JOIN pronosticos p ON u.id = p.usuario_id
-      LEFT JOIN partidos pa ON p.partido_id = pa.id
-      LEFT JOIN jornadas j ON pa.jornada_id = j.id
+      INNER JOIN (
+        SELECT p.usuario_id, SUM(p.puntos) as total
+        FROM pronosticos p
+        JOIN partidos pa ON p.partido_id = pa.id
+        JOIN jornadas j ON pa.jornada_id = j.id
+        WHERE j.numero <= $1
+        GROUP BY p.usuario_id
+      ) pr ON pr.usuario_id = u.id
+      LEFT JOIN (
+        SELECT usuario_id, SUM(puntos) as total FROM tabla_posiciones_puntos GROUP BY usuario_id
+      ) tp ON tp.usuario_id = u.id
       WHERE u.rol != 'admin'
-        AND j.numero <= $1
-        AND EXISTS (
-          SELECT 1 FROM pronosticos p2
-          JOIN partidos pa2 ON p2.partido_id = pa2.id
-          JOIN jornadas j2 ON pa2.jornada_id = j2.id
-          WHERE p2.usuario_id = u.id AND j2.numero <= $1
-        )
-      GROUP BY u.id, u.nombre, u.foto_perfil
       ORDER BY puntaje_total DESC, u.nombre ASC`,
       [jornadaNumero]
     );
@@ -131,6 +148,41 @@ async function generarPDFCompleto(jornadaNumero) {
       [jornadaNumero]
     );
 
+    // 5. Solo en la Jornada 30 (fin de temporada): campeón del ranking
+    // acumulado (ya calculado con "Calcular Ganador Ranking Acumulado") y
+    // la tabla de posiciones virtual de cada jugador con sus puntos por
+    // acierto de posición (ya calculados con "Calcular Aciertos de Tabla de
+    // Posiciones"). Ambos quedan null/vacíos si el admin todavía no corrió
+    // esos cálculos.
+    let ganadorAcumulado = null;
+    let tablaPosicionesPorUsuario = {};
+    if (Number(jornadaNumero) === 30) {
+      const ganadorAcumuladoQuery = await pool.query(
+        `SELECT u.nombre AS usuario, ga.puntaje AS puntaje_total
+         FROM ganadores_acumulado ga
+         JOIN usuarios u ON ga.usuario_id = u.id
+         ORDER BY ga.puntaje DESC, u.nombre ASC
+         LIMIT 1`
+      );
+      if (ganadorAcumuladoQuery.rows.length > 0) {
+        ganadorAcumulado = ganadorAcumuladoQuery.rows[0];
+      }
+
+      const tablaPosicionesQuery = await pool.query(
+        `SELECT u.nombre AS usuario, tpp.equipo, tpp.posicion_pronosticada,
+                tpp.posicion_real, tpp.puntos
+         FROM tabla_posiciones_puntos tpp
+         JOIN usuarios u ON tpp.usuario_id = u.id
+         ORDER BY u.nombre, tpp.posicion_pronosticada`
+      );
+      tablaPosicionesQuery.rows.forEach(row => {
+        if (!tablaPosicionesPorUsuario[row.usuario]) {
+          tablaPosicionesPorUsuario[row.usuario] = [];
+        }
+        tablaPosicionesPorUsuario[row.usuario].push(row);
+      });
+    }
+
     const pronosticos = pronosticosQuery.rows;
     const ranking = rankingQuery.rows;
     const rankingJornada = rankingJornadaQuery.rows;
@@ -151,6 +203,19 @@ async function generarPDFCompleto(jornadaNumero) {
     const usuariosPdf = usuariosOrdenados.map((usuario) => {
       const filas = pronosticosPorUsuario[usuario];
       const puntosTotal = filas.reduce((sum, p) => sum + (p.puntos || 0), 0);
+
+      const filasTablaPosiciones = tablaPosicionesPorUsuario[usuario];
+      const tablaClasificacion = filasTablaPosiciones ? {
+        titulo: 'TABLA DE POSICIONES VIRTUAL (según sus pronósticos)',
+        columnas: ['Pos.', 'Equipo', 'Pos. Real', 'Puntos'],
+        filas: filasTablaPosiciones.map(f => [
+          String(f.posicion_pronosticada),
+          f.equipo,
+          f.posicion_real !== null ? String(f.posicion_real) : 'N/A',
+          String(f.puntos)
+        ])
+      } : null;
+
       return {
         nombre: usuario,
         resumenPuntos: `Total: ${puntosTotal} pts`,
@@ -161,7 +226,8 @@ async function generarPDFCompleto(jornadaNumero) {
           `${p.real_local}-${p.real_visita}`,
           `x${p.bonus}`,
           p.puntos || 0
-        ])
+        ]),
+        tablaClasificacion
       };
     });
 
@@ -169,6 +235,7 @@ async function generarPDFCompleto(jornadaNumero) {
       competencia: 'Torneo Nacional',
       jornadaNumero,
       ganadores,
+      ganadorAcumulado,
       rankingJornada,
       ranking,
       usuarios: usuariosPdf
