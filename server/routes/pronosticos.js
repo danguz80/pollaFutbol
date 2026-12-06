@@ -274,17 +274,41 @@ router.get("/ranking/jornada/:jornada", async (req, res) => {
 // Ranking general
 router.get("/ranking/general", async (req, res) => {
   try {
+    // Suma los puntos de partidos (pronosticos) con los puntos por acierto de
+    // posición de tabla (tabla_posiciones_puntos, calculados por el admin con
+    // POST /api/estadisticas-nacional/calcular-aciertos-posicion en la
+    // jornada 30). Cada fuente se pre-agrega en su propia subquery antes de
+    // unirla: sumarlas directo en un solo JOIN+GROUP BY multiplicaría las
+    // filas de una fuente por las de la otra (producto cartesiano).
+    // La tabla recién se crea al calcular por primera vez -- si todavía no
+    // existe, este endpoint (muy usado) no debe romperse.
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS tabla_posiciones_puntos (
+        id SERIAL PRIMARY KEY,
+        usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+        equipo TEXT NOT NULL,
+        posicion_pronosticada INTEGER NOT NULL,
+        posicion_real INTEGER,
+        puntos INTEGER NOT NULL DEFAULT 0,
+        calculado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
     const result = await pool.query(
-      `SELECT 
+      `SELECT
         u.id as usuario_id,
         u.nombre as usuario,
         u.foto_perfil,
-        COALESCE(SUM(p.puntos),0) as puntaje_total
+        COALESCE(pr.total, 0) + COALESCE(tp.total, 0) as puntaje_total
       FROM usuarios u
-      LEFT JOIN pronosticos p ON p.usuario_id = u.id
+      LEFT JOIN (
+        SELECT usuario_id, SUM(puntos) as total FROM pronosticos GROUP BY usuario_id
+      ) pr ON pr.usuario_id = u.id
+      LEFT JOIN (
+        SELECT usuario_id, SUM(puntos) as total FROM tabla_posiciones_puntos GROUP BY usuario_id
+      ) tp ON tp.usuario_id = u.id
       WHERE u.activo_torneo_nacional = true
         AND u.rol != 'admin'
-      GROUP BY u.id, u.nombre, u.foto_perfil
       ORDER BY puntaje_total DESC, usuario ASC`
     );
     res.json(result.rows);
