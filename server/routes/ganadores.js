@@ -213,7 +213,8 @@ async function generarPDFCompleto(jornadaNumero) {
           f.equipo,
           f.posicion_real !== null ? String(f.posicion_real) : 'N/A',
           String(f.puntos)
-        ])
+        ]),
+        total: filasTablaPosiciones.reduce((sum, f) => sum + (f.puntos || 0), 0)
       } : null;
 
       return {
