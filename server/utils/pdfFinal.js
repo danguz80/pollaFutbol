@@ -38,7 +38,7 @@ const PAD_Y = 3;
  *   nombre: string,
  *   resumenPuntos: string,               // ej: "Partidos: 3 pts" o con clasificación/cuadro final
  *   filasPartidos: Array<[jornada, partido, pronostico, resultado, bonus, puntos]>,
- *   tablaClasificacion: null | { titulo: string, columnas: string[], filas: string[][] },
+ *   tablaClasificacion: null | { titulo: string, columnas: string[], filas: string[][], total?: number|string },
  *   tablaPartidoFinal: null | { filas: string[][] },   // Solo J10
  *   tablaCuadroFinal: null | { filas: string[][], total: string }, // Solo J10
  * }
@@ -120,14 +120,24 @@ export function generarPdfFinalBuffer(datos) {
       }
 
       // ---- Una sección por usuario ----
-      usuarios.forEach((u) => {
-        asegurarEspacio(doc, 55);
-        doc.moveDown(0.4);
-        doc.font('Helvetica-Bold').fontSize(13).fillColor(COLOR_PRIMARY)
-          .text(u.nombre, MARGIN, doc.y, { width: pageWidth * 0.6, continued: false });
-        doc.font('Helvetica').fontSize(9).fillColor(COLOR_MUTED)
-          .text(u.resumenPuntos || '', MARGIN, doc.y, { width: pageWidth, align: 'right' });
-        doc.moveDown(0.3);
+      // Cada jugador arranca con una banda de color de ancho completo (igual
+      // estilo que los encabezados de tabla) en vez de solo texto, para que
+      // la separación entre un jugador y el siguiente sea inequívoca incluso
+      // hojeando el PDF rápido.
+      usuarios.forEach((u, idx) => {
+        asegurarEspacio(doc, 60);
+        doc.moveDown(idx === 0 ? 0.5 : 0.9);
+
+        const bandY = doc.y;
+        const bandH = 22;
+        doc.rect(MARGIN, bandY, pageWidth, bandH).fill(COLOR_PRIMARY);
+        doc.font('Helvetica-Bold').fontSize(12.5).fillColor('#ffffff')
+          .text(u.nombre, MARGIN + PAD_X + 2, bandY + 5, { width: pageWidth * 0.6, lineBreak: false });
+        doc.font('Helvetica-Bold').fontSize(9.5).fillColor('#ffffff')
+          .text(u.resumenPuntos || '', MARGIN, bandY + 6, { width: pageWidth - PAD_X - 2, align: 'right', lineBreak: false });
+        doc.y = bandY + bandH;
+        doc.x = MARGIN;
+        doc.moveDown(0.35);
 
         dibujarTabla(doc, pageWidth,
           [
@@ -150,6 +160,12 @@ export function generarPdfFinalBuffer(datos) {
             distribuirColumnas(u.tablaClasificacion.columnas),
             filasConColorFinal(u.tablaClasificacion.filas)
           );
+          if (u.tablaClasificacion.total !== undefined && u.tablaClasificacion.total !== null) {
+            asegurarEspacio(doc, 16);
+            doc.font('Helvetica-Bold').fontSize(9.5).fillColor(COLOR_PRIMARY)
+              .text(`Total: ${u.tablaClasificacion.total} pts`, MARGIN, doc.y, { width: pageWidth, align: 'right' });
+            doc.moveDown(0.3);
+          }
         }
 
         if (u.tablaPartidoFinal) {
