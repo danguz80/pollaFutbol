@@ -363,6 +363,24 @@ router.post("/actualizar", verifyToken, authorizeRoles("admin"), async (req, res
     // 5. SUDAMERICANA - Ganadores de Jornadas (Estándar)
     // ============================================
     if (competenciaParam === 'todas' || competenciaParam === 'sudamericana') {
+      // Limpieza: sudamericana_ganadores_jornada se recalcula cada vez que el
+      // admin corre "Calcular Ganadores Jornada" (p.ej. después de corregir
+      // un bug de puntaje) -- pero el histórico solo AGREGA ganadores
+      // nuevos, nunca saca a los que dejaron de serlo. Sin esto, un ganador
+      // viejo e incorrecto queda pegado para siempre en rankings_historicos
+      // aunque sudamericana_ganadores_jornada ya se haya corregido.
+      await pool.query(`
+        DELETE FROM rankings_historicos rh
+        WHERE rh.anio = $1::integer
+          AND rh.competencia = 'Copa Sudamericana'
+          AND rh.tipo = 'estandar'
+          AND NOT EXISTS (
+            SELECT 1 FROM sudamericana_ganadores_jornada sgj
+            WHERE sgj.jornada_numero::text = rh.categoria
+              AND sgj.usuario_id = rh.usuario_id
+          )
+      `, [temporada]);
+
       const ganadoresJornadasSudamericana = await pool.query(`
         SELECT
           $1::integer as anio,
