@@ -34,7 +34,7 @@ const COMPETENCIAS = [
     tJornadas: 'sudamericana_jornadas'
   },
   {
-    nombre: 'Mundial de Clubes',
+    nombre: 'Mundial de Fútbol',
     activo: 'activo_mundial',
     tPron: 'mundial_pronosticos',
     tPartidos: 'mundial_partidos',
@@ -174,7 +174,7 @@ const RANKING_ACUMULADO_POR_COMPETENCIA = {
   'Torneo Nacional': rankingAcumuladoNacional,
   'Copa Libertadores': rankingAcumuladoLibertadores,
   'Copa Sudamericana': rankingAcumuladoSudamericana,
-  'Mundial de Clubes': rankingAcumuladoMundial
+  'Mundial de Fútbol': rankingAcumuladoMundial
 };
 
 function asignarPosiciones(filas) {
@@ -376,8 +376,13 @@ async function obtenerUnificadoHistorico() {
 }
 
 // Tabla de montos entregados: une los mismos 8 orígenes de ganadores que ya
-// usa GET /api/tesoreria/premios con la configuración de cuota por torneo,
-// filtrando a lo efectivamente entregado (entregado = true).
+// usa GET /api/tesoreria/premios (acumulado_1/2/3 por ranking de puntaje
+// para Torneo Nacional/Libertadores/Sudamericana, y por columna `posicion`
+// para Mundial, que sí la guarda), filtrando a lo efectivamente entregado
+// (entregado = true). El tipo tiene que coincidir carácter a carácter con
+// el que usa tesoreria.js al grabar tesoreria_premios_entregados
+// ('acumulado_1'/'acumulado_2'/'acumulado_3', no 'acumulado' a secas) o el
+// JOIN no encuentra nada y los montos de acumulado quedan invisibles.
 async function obtenerTesoreria() {
   const tablas = await pool.query(`
     SELECT table_name FROM information_schema.tables
@@ -386,7 +391,8 @@ async function obtenerTesoreria() {
         'ganadores_jornada','ganadores_acumulado',
         'libertadores_ganadores_jornada','libertadores_ganadores_acumulado',
         'sudamericana_ganadores_jornada','sudamericana_ganadores_acumulado',
-        'mundial_ganadores_jornada','mundial_ganadores_acumulado'
+        'mundial_ganadores_jornada','mundial_ganadores_acumulado',
+        'mundial_ganadores_fase_grupos'
       )
   `);
   const existentes = new Set(tablas.rows.map(r => r.table_name));
@@ -400,25 +406,40 @@ async function obtenerTesoreria() {
     `);
   }
   if (existentes.has('ganadores_acumulado')) {
-    partes.push(`SELECT 'torneo_nacional' AS torneo, 'acumulado' AS tipo, 'Acumulado Final' AS referencia, ga.usuario_id FROM ganadores_acumulado ga`);
+    partes.push(`SELECT 'torneo_nacional' AS torneo, 'acumulado_1' AS tipo, 'Acumulado Final' AS referencia, ga.usuario_id FROM (SELECT * FROM ganadores_acumulado ORDER BY puntaje DESC LIMIT 1) ga`);
+    partes.push(`SELECT 'torneo_nacional' AS torneo, 'acumulado_2' AS tipo, 'Acumulado Final' AS referencia, ga.usuario_id FROM (SELECT * FROM ganadores_acumulado ORDER BY puntaje DESC LIMIT 1 OFFSET 1) ga`);
+    partes.push(`SELECT 'torneo_nacional' AS torneo, 'acumulado_3' AS tipo, 'Acumulado Final' AS referencia, ga.usuario_id FROM (SELECT * FROM ganadores_acumulado ORDER BY puntaje DESC LIMIT 1 OFFSET 2) ga`);
   }
   if (existentes.has('libertadores_ganadores_jornada')) {
     partes.push(`SELECT 'libertadores' AS torneo, 'jornada' AS tipo, 'Jornada ' || lgj.jornada_numero AS referencia, lgj.usuario_id FROM libertadores_ganadores_jornada lgj`);
   }
   if (existentes.has('libertadores_ganadores_acumulado')) {
-    partes.push(`SELECT 'libertadores' AS torneo, 'acumulado' AS tipo, 'Acumulado Final' AS referencia, lga.usuario_id FROM libertadores_ganadores_acumulado lga`);
+    partes.push(`SELECT 'libertadores' AS torneo, 'acumulado_1' AS tipo, 'Acumulado Final' AS referencia, lga.usuario_id FROM (SELECT * FROM libertadores_ganadores_acumulado ORDER BY puntaje DESC LIMIT 1) lga`);
+    partes.push(`SELECT 'libertadores' AS torneo, 'acumulado_2' AS tipo, 'Acumulado Final' AS referencia, lga.usuario_id FROM (SELECT * FROM libertadores_ganadores_acumulado ORDER BY puntaje DESC LIMIT 1 OFFSET 1) lga`);
+    partes.push(`SELECT 'libertadores' AS torneo, 'acumulado_3' AS tipo, 'Acumulado Final' AS referencia, lga.usuario_id FROM (SELECT * FROM libertadores_ganadores_acumulado ORDER BY puntaje DESC LIMIT 1 OFFSET 2) lga`);
   }
   if (existentes.has('sudamericana_ganadores_jornada')) {
     partes.push(`SELECT 'sudamericana' AS torneo, 'jornada' AS tipo, 'Jornada ' || sgj.jornada_numero AS referencia, sgj.usuario_id FROM sudamericana_ganadores_jornada sgj`);
   }
   if (existentes.has('sudamericana_ganadores_acumulado')) {
-    partes.push(`SELECT 'sudamericana' AS torneo, 'acumulado' AS tipo, 'Acumulado Final' AS referencia, sga.usuario_id FROM sudamericana_ganadores_acumulado sga`);
+    partes.push(`SELECT 'sudamericana' AS torneo, 'acumulado_1' AS tipo, 'Acumulado Final' AS referencia, sga.usuario_id FROM (SELECT * FROM sudamericana_ganadores_acumulado ORDER BY puntaje DESC LIMIT 1) sga`);
+    partes.push(`SELECT 'sudamericana' AS torneo, 'acumulado_2' AS tipo, 'Acumulado Final' AS referencia, sga.usuario_id FROM (SELECT * FROM sudamericana_ganadores_acumulado ORDER BY puntaje DESC LIMIT 1 OFFSET 1) sga`);
+    partes.push(`SELECT 'sudamericana' AS torneo, 'acumulado_3' AS tipo, 'Acumulado Final' AS referencia, sga.usuario_id FROM (SELECT * FROM sudamericana_ganadores_acumulado ORDER BY puntaje DESC LIMIT 1 OFFSET 2) sga`);
   }
   if (existentes.has('mundial_ganadores_jornada')) {
     partes.push(`SELECT 'mundial' AS torneo, 'jornada' AS tipo, 'Jornada ' || mgj.jornada_numero AS referencia, mgj.usuario_id FROM mundial_ganadores_jornada mgj WHERE mgj.posicion = 1`);
   }
   if (existentes.has('mundial_ganadores_acumulado')) {
-    partes.push(`SELECT 'mundial' AS torneo, 'acumulado' AS tipo, 'Acumulado Final' AS referencia, mga.usuario_id FROM mundial_ganadores_acumulado mga WHERE mga.posicion IN (1,2,3) AND mga.definitivo = TRUE`);
+    partes.push(`
+      SELECT 'mundial' AS torneo,
+        CASE mga.posicion WHEN 1 THEN 'acumulado_1' WHEN 2 THEN 'acumulado_2' WHEN 3 THEN 'acumulado_3' ELSE 'acumulado_1' END AS tipo,
+        'Acumulado Final' AS referencia, mga.usuario_id
+      FROM mundial_ganadores_acumulado mga
+      WHERE mga.posicion IN (1,2,3) AND mga.definitivo = TRUE
+    `);
+  }
+  if (existentes.has('mundial_ganadores_fase_grupos')) {
+    partes.push(`SELECT 'mundial' AS torneo, 'fase_grupos' AS tipo, 'Fase de Grupos' AS referencia, mfg.usuario_id FROM mundial_ganadores_fase_grupos mfg WHERE mfg.posicion = 1`);
   }
 
   if (partes.length === 0) return [];
@@ -435,18 +456,18 @@ async function obtenerTesoreria() {
     ORDER BY u.nombre, g.torneo, g.tipo, g.referencia
   `);
 
-  const cuotasResult = await pool.query(`SELECT torneo, cuota FROM tesoreria_configuracion`);
-  const cuotaPorTorneo = {};
-  cuotasResult.rows.forEach(r => { cuotaPorTorneo[r.torneo] = Number(r.cuota) || 0; });
-
   const nombreTorneo = {
     torneo_nacional: 'Torneo Nacional',
     libertadores: 'Copa Libertadores',
     sudamericana: 'Copa Sudamericana',
-    mundial: 'Mundial de Clubes'
+    mundial: 'Mundial de Fútbol'
   };
 
+  // Una fila por usuario+torneo (se arma el detalle de jornadas/acumulados
+  // de ESE torneo), pero el total general es por usuario, sumando TODOS
+  // sus torneos -- se calcula en una segunda pasada.
   const porUsuarioTorneo = {};
+  const totalPorUsuario = {};
   result.rows.forEach(row => {
     const key = `${row.usuario_nombre}|${row.torneo}`;
     if (!porUsuarioTorneo[key]) {
@@ -454,23 +475,37 @@ async function obtenerTesoreria() {
     }
     const monto = Number(row.monto) || 0;
     porUsuarioTorneo[key].total += monto;
+    totalPorUsuario[row.usuario_nombre] = (totalPorUsuario[row.usuario_nombre] || 0) + monto;
     const texto = `${row.referencia}: $${monto.toLocaleString('es-CL')}`;
     if (row.tipo === 'jornada') porUsuarioTorneo[key].jornadas.push(texto);
     else porUsuarioTorneo[key].acumulados.push(texto);
   });
 
-  return Object.values(porUsuarioTorneo).map(v => {
-    const cuota = cuotaPorTorneo[v.torneo] || 0;
-    const porcentajeGanancia = cuota > 0 ? Math.round(((v.total - cuota) / cuota) * 10000) / 100 : null;
-    return {
-      usuario: v.usuario,
-      competencia: nombreTorneo[v.torneo] || v.torneo,
-      jornadaTexto: v.jornadas.join(', '),
-      acumuladoTexto: v.acumulados.join(', '),
-      montoTotal: v.total,
-      porcentajeGanancia
-    };
-  }).sort((a, b) => a.usuario.localeCompare(b.usuario, 'es') || a.competencia.localeCompare(b.competencia, 'es'));
+  const filas = Object.values(porUsuarioTorneo).map(v => ({
+    usuario: v.usuario,
+    competencia: nombreTorneo[v.torneo] || v.torneo,
+    jornadaTexto: v.jornadas.join(', '),
+    acumuladoTexto: v.acumulados.join(', '),
+    montoTotal: v.total,
+    montoTotalGeneral: totalPorUsuario[v.usuario]
+  }));
+
+  // De los que ganaron más plata a los que ganaron menos (por el total
+  // general del jugador, no por torneo); dentro de un mismo jugador, el
+  // torneo con más plata primero.
+  filas.sort((a, b) =>
+    b.montoTotalGeneral - a.montoTotalGeneral ||
+    a.usuario.localeCompare(b.usuario, 'es') ||
+    b.montoTotal - a.montoTotal
+  );
+
+  // Marcar la última fila de cada jugador para el borde grueso que separa
+  // un jugador del siguiente en el PDF.
+  filas.forEach((fila, idx) => {
+    fila.finDeGrupo = idx === filas.length - 1 || filas[idx + 1].usuario !== fila.usuario;
+  });
+
+  return filas;
 }
 
 async function construirDatosResumenAnio(anio) {
