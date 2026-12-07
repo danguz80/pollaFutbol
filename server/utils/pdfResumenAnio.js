@@ -34,6 +34,7 @@ const PAD_Y = 3;
  * @param {{porPuntos: Array, porPromedio: Array}} datos.unificadoActual
  * @param {{porPuntos: Array, porPromedio: Array}} datos.unificadoHistorico
  * @param {Array<FilaTesoreria>} datos.tesoreria
+ * @param {{filas: Array<{competencia:string, participantes:number, cuota:number, totalCuotas:number, totalPremios:number}>, totalCuotas:number, totalPremios:number, diferencia:number}} datos.balance
  *
  * CompetenciaResumen = {
  *   nombre: string,
@@ -53,6 +54,9 @@ const PAD_Y = 3;
  * (jornadas/acumulado) y el total de esa competencia en su propia columna.
  * Al cierre de cada grupo de usuario viene una fila 'totalGeneral' con la
  * suma de todas sus competencias, para no repetir ese total en cada fila.
+ * Al final de toda la tabla viene una fila { tipo: 'sumaTotalPremios',
+ * montoTotal } con la suma de todos los premios entregados, de todos los
+ * usuarios y competencias.
  * @returns {Promise<Buffer>}
  */
 export function generarPdfResumenAnioBuffer(datos) {
@@ -64,7 +68,8 @@ export function generarPdfResumenAnioBuffer(datos) {
     vergonzosa = { sinTitulo: [], ultimosLugares: [] },
     unificadoActual = { porPuntos: [], porPromedio: [] },
     unificadoHistorico = { porPuntos: [], porPromedio: [] },
-    tesoreria = []
+    tesoreria = [],
+    balance = { filas: [], totalCuotas: 0, totalPremios: 0, diferencia: 0 }
   } = datos;
 
   return new Promise((resolve, reject) => {
@@ -241,16 +246,62 @@ export function generarPdfResumenAnioBuffer(datos) {
             { h: 'Montos', f: 0.44, resaltarLinea: (linea) => linea.startsWith('Acumulado') },
             { h: 'Total', f: 0.18, align: 'center' }
           ],
-          tesoreria.map(t => t.tipo === 'totalGeneral'
-            ? {
-              cells: [t.usuario, 'TOTAL GENERAL', '', `$${t.montoTotalGeneral.toLocaleString('es-CL')}`],
+          tesoreria.map(t => {
+            if (t.tipo === 'totalGeneral') {
+              return {
+                cells: [t.usuario, 'TOTAL GENERAL', '', `$${t.montoTotalGeneral.toLocaleString('es-CL')}`],
+                negrita: true,
+                bordeGrueso: true
+              };
+            }
+            if (t.tipo === 'sumaTotalPremios') {
+              return {
+                cells: ['', '', 'Suma Total de Premios', `$${t.montoTotal.toLocaleString('es-CL')}`],
+                negrita: true,
+                bordeGrueso: true
+              };
+            }
+            return { cells: [t.usuario, t.competencia, t.montosTexto, `$${t.montoTotal.toLocaleString('es-CL')}`] };
+          })
+        );
+      }
+
+      // ---- Balance (cuotas recibidas vs. premios entregados) ----
+      if (balance.filas && balance.filas.length > 0) {
+        asegurarEspacio(doc, 60);
+        doc.moveDown(0.5);
+        dibujarBandaTitulo(doc, pageWidth, 'BALANCE');
+        dibujarTabla(doc, pageWidth,
+          [
+            { h: 'Competencia', f: 0.26 },
+            { h: 'Participantes', f: 0.16, align: 'center' },
+            { h: 'Cuota', f: 0.16, align: 'center' },
+            { h: 'Total Cuotas Recibidas', f: 0.21, align: 'center' },
+            { h: 'Total Premios Entregados', f: 0.21, align: 'center' }
+          ],
+          [
+            ...balance.filas.map(f => ({
+              cells: [
+                f.competencia,
+                String(f.participantes),
+                `$${f.cuota.toLocaleString('es-CL')}`,
+                `$${f.totalCuotas.toLocaleString('es-CL')}`,
+                `$${f.totalPremios.toLocaleString('es-CL')}`
+              ]
+            })),
+            {
+              cells: ['TOTAL', '', '', `$${balance.totalCuotas.toLocaleString('es-CL')}`, `$${balance.totalPremios.toLocaleString('es-CL')}`],
               negrita: true,
               bordeGrueso: true
             }
-            : {
-              cells: [t.usuario, t.competencia, t.montosTexto, `$${t.montoTotal.toLocaleString('es-CL')}`]
-            })
+          ]
         );
+
+        doc.moveDown(0.3);
+        const signo = balance.diferencia > 0 ? '+' : (balance.diferencia < 0 ? '-' : '');
+        doc.font('Helvetica-Bold').fontSize(10).fillColor(COLOR_TEXT)
+          .text(`Diferencia (Cuotas recibidas − Premios entregados): ${signo}$${Math.abs(balance.diferencia).toLocaleString('es-CL')}`, MARGIN, doc.y, { width: pageWidth });
+        doc.moveDown(0.6);
       }
 
       // ---- Cierre ----

@@ -1,5 +1,6 @@
 import express from 'express';
 import { pool } from '../db/pool.js';
+import { calcularVergonzosa } from '../utils/titulos.js';
 
 const router = express.Router();
 
@@ -126,53 +127,16 @@ router.get('/actual', async (req, res) => {
 });
 
 // GET /api/ranking-unificado/vergonzosa - Ranking de la Vergüenza unificado:
-// jugadores activos que no han ganado NINGUNA jornada en ninguna de las 4
-// competencias (Torneo Nacional, Libertadores, Sudamericana, Mundial).
+// usa la misma lógica de titulos.js que arma el PDF de Resumen del Año, para
+// que ambos siempre coincidan. Dos listas: `sinTitulo` (jugadores activos que
+// no ganaron NINGÚN título -- ni jornada, ni acumulado, ni fase de grupos --
+// en ninguna competencia) y `ultimosLugares` (el último lugar del acumulado
+// final de cada competencia). Copa Gino Pérez no entra en este cálculo
+// (titulos.js no la incluye en COMPETENCIAS).
 router.get('/vergonzosa', async (req, res) => {
   try {
-    const result = await pool.query(`
-      SELECT
-        u.id,
-        u.nombre,
-        u.foto_perfil,
-        COALESCE(nacional.total, 0)
-          + COALESCE(libertadores.total, 0)
-          + COALESCE(sudamericana.total, 0)
-          + COALESCE(mundial.total, 0) as jornadas_ganadas
-      FROM usuarios u
-      LEFT JOIN (
-        SELECT gj.jugador_id as usuario_id, COUNT(*) as total
-        FROM ganadores_jornada gj
-        GROUP BY gj.jugador_id
-      ) nacional ON nacional.usuario_id = u.id
-      LEFT JOIN (
-        SELECT lgj.usuario_id, COUNT(*) as total
-        FROM libertadores_ganadores_jornada lgj
-        GROUP BY lgj.usuario_id
-      ) libertadores ON libertadores.usuario_id = u.id
-      LEFT JOIN (
-        SELECT sgj.usuario_id, COUNT(*) as total
-        FROM sudamericana_ganadores_jornada sgj
-        GROUP BY sgj.usuario_id
-      ) sudamericana ON sudamericana.usuario_id = u.id
-      LEFT JOIN (
-        SELECT mgj.usuario_id, COUNT(*) as total
-        FROM mundial_ganadores_jornada mgj
-        GROUP BY mgj.usuario_id
-      ) mundial ON mundial.usuario_id = u.id
-      WHERE u.rol != 'admin'
-        AND (u.activo_torneo_nacional = true
-          OR u.activo_libertadores = true
-          OR u.activo_sudamericana = true
-          OR u.activo_mundial = true)
-        AND (COALESCE(nacional.total, 0)
-          + COALESCE(libertadores.total, 0)
-          + COALESCE(sudamericana.total, 0)
-          + COALESCE(mundial.total, 0)) = 0
-      ORDER BY u.nombre ASC
-    `);
-
-    res.json({ ranking: result.rows });
+    const vergonzosa = await calcularVergonzosa();
+    res.json(vergonzosa);
   } catch (error) {
     console.error('Error obteniendo ranking de la vergüenza:', error);
     res.status(500).json({ error: 'Error obteniendo ranking de la vergüenza' });

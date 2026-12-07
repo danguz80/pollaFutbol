@@ -3,234 +3,24 @@ import { pool } from '../db/pool.js';
 import { verifyToken } from '../middleware/verifyToken.js';
 import { authorizeRoles } from '../middleware/authorizeRoles.js';
 import { generarPdfResumenAnioBuffer } from '../utils/pdfResumenAnio.js';
+import {
+  COMPETENCIAS,
+  topPorJornada,
+  RANKING_ACUMULADO_POR_COMPETENCIA,
+  faseGruposMundial,
+  asignarPosiciones,
+  calcularTitulosPorCompetencia,
+  calcularVergonzosa
+} from '../utils/titulos.js';
 
 const router = express.Router();
 
-// Las 4 competencias "de jornadas" que tienen tablas de partidos/pronósticos
-// propias. Copa Gino Pérez queda afuera (igual que en Ranking Unificado
-// Histórico) y el Cuadro Final del Torneo Nacional no es una "competencia
-// de jornadas" en este sentido, así que no se repite acá (ya aparece en el
-// ranking acumulado del Torneo Nacional, que lo incluye).
-const COMPETENCIAS = [
-  {
-    nombre: 'Torneo Nacional',
-    activo: 'activo_torneo_nacional',
-    tPron: 'pronosticos',
-    tPartidos: 'partidos',
-    tJornadas: 'jornadas'
-  },
-  {
-    nombre: 'Copa Libertadores',
-    activo: 'activo_libertadores',
-    tPron: 'libertadores_pronosticos',
-    tPartidos: 'libertadores_partidos',
-    tJornadas: 'libertadores_jornadas'
-  },
-  {
-    nombre: 'Copa Sudamericana',
-    activo: 'activo_sudamericana',
-    tPron: 'sudamericana_pronosticos',
-    tPartidos: 'sudamericana_partidos',
-    tJornadas: 'sudamericana_jornadas'
-  },
-  {
-    nombre: 'Mundial de Fútbol',
-    activo: 'activo_mundial',
-    tPron: 'mundial_pronosticos',
-    tPartidos: 'mundial_partidos',
-    tJornadas: 'mundial_jornadas'
-  }
-];
-
-// "Ganador de jornada" se define igual que lo hace cada competencia para
-// guardar sus propios *_ganadores_jornada: solo puntos de partidos de esa
-// jornada (sin bonus de clasificación/campeón, que se suman aparte al
-// acumulado). Se calcula en vivo acá (no se lee de las tablas *_ganadores_*)
-// para no depender de que el admin haya presionado "Calcular Ganadores" en
-// cada jornada de cada competencia antes de generar este PDF.
-async function topPorJornada(tPron, tPartidos, tJornadas) {
-  const result = await pool.query(`
-    SELECT jornada_numero, usuario_id, nombre, puntos_jornada, posicion
-    FROM (
-      SELECT
-        j.numero AS jornada_numero,
-        u.id AS usuario_id,
-        u.nombre AS nombre,
-        SUM(pr.puntos) AS puntos_jornada,
-        -- Solo por puntos: si el ORDER BY de RANK() incluyera u.nombre como
-        -- desempate, cada fila quedaría con una posición distinta aunque
-        -- tengan los mismos puntos y nunca se detectaría un empate real.
-        RANK() OVER (PARTITION BY j.numero ORDER BY SUM(pr.puntos) DESC) AS posicion
-      FROM ${tPron} pr
-      JOIN ${tPartidos} pa ON pr.partido_id = pa.id
-      JOIN ${tJornadas} j ON pa.jornada_id = j.id
-      JOIN usuarios u ON pr.usuario_id = u.id
-      WHERE u.rol != 'admin'
-      GROUP BY j.numero, u.id, u.nombre
-    ) sub
-    ORDER BY jornada_numero, posicion, nombre
-  `);
-  return result.rows.map(r => ({
-    jornada_numero: r.jornada_numero,
-    usuario_id: r.usuario_id,
-    nombre: r.nombre,
-    puntos_jornada: Number(r.puntos_jornada) || 0,
-    posicion: Number(r.posicion)
-  }));
-}
-
-// Ranking acumulado final de una competencia: misma fórmula, subquery por
-// subquery, que ya usa /api/ranking-unificado/actual para esa competencia
-// (evita recalcular con otra lógica y volver a introducir el doble conteo
-// que ya se corrigió ahí para Libertadores).
-async function rankingAcumuladoNacional() {
-  // activo_torneo_nacional=true O con puntos reales registrados: un usuario
-  // que ya fue desactivado (limpieza de admin tras pagar los premios) no
-  // debe desaparecer del resumen de UN año en el que sí jugó y ganó algo.
-  const r = await pool.query(`
-    SELECT u.id as usuario_id, u.nombre,
-      COALESCE(nacional.total, 0) + COALESCE(tp.total, 0) as puntos
-    FROM usuarios u
-    LEFT JOIN (
-      SELECT p.usuario_id, SUM(p.puntos) as total FROM pronosticos p GROUP BY p.usuario_id
-    ) nacional ON nacional.usuario_id = u.id
-    LEFT JOIN (
-      SELECT usuario_id, SUM(puntos) as total FROM tabla_posiciones_puntos GROUP BY usuario_id
-    ) tp ON tp.usuario_id = u.id
-    WHERE u.rol != 'admin'
-      AND (u.activo_torneo_nacional = true OR nacional.total IS NOT NULL OR tp.total IS NOT NULL)
-    ORDER BY puntos DESC, u.nombre ASC
-  `);
-  return r.rows;
-}
-
-async function rankingAcumuladoLibertadores() {
-  const r = await pool.query(`
-    SELECT u.id as usuario_id, u.nombre, COALESCE(libertadores.total, 0) as puntos
-    FROM usuarios u
-    LEFT JOIN (
-      SELECT usuario_id, SUM(total) as total FROM (
-        SELECT lp.usuario_id, SUM(lp.puntos) as total
-        FROM libertadores_pronosticos lp
-        GROUP BY lp.usuario_id
-        UNION ALL
-        SELECT lpc.usuario_id, SUM(lpc.puntos) as total
-        FROM libertadores_puntos_clasificacion lpc
-        WHERE lpc.fase_clasificado NOT IN ('CAMPEON', 'SUBCAMPEON')
-        GROUP BY lpc.usuario_id
-        UNION ALL
-        SELECT usuario_id, COALESCE(puntos_campeon, 0) + COALESCE(puntos_subcampeon, 0) as total
-        FROM libertadores_predicciones_campeon
-      ) sub
-      GROUP BY usuario_id
-    ) libertadores ON libertadores.usuario_id = u.id
-    WHERE u.rol != 'admin'
-      AND (u.activo_libertadores = true OR libertadores.total IS NOT NULL)
-    ORDER BY puntos DESC, u.nombre ASC
-  `);
-  return r.rows;
-}
-
-async function rankingAcumuladoSudamericana() {
-  const r = await pool.query(`
-    SELECT u.id as usuario_id, u.nombre, COALESCE(sudamericana.total, 0) as puntos
-    FROM usuarios u
-    LEFT JOIN (
-      SELECT usuario_id, SUM(total) as total FROM (
-        SELECT sp.usuario_id, SUM(sp.puntos) as total
-        FROM sudamericana_pronosticos sp
-        GROUP BY sp.usuario_id
-        UNION ALL
-        SELECT spc.usuario_id, SUM(spc.puntos) as total
-        FROM sudamericana_puntos_clasificacion spc
-        GROUP BY spc.usuario_id
-      ) sub
-      GROUP BY usuario_id
-    ) sudamericana ON sudamericana.usuario_id = u.id
-    WHERE u.rol != 'admin'
-      AND (u.activo_sudamericana = true OR sudamericana.total IS NOT NULL)
-    ORDER BY puntos DESC, u.nombre ASC
-  `);
-  return r.rows;
-}
-
-async function rankingAcumuladoMundial() {
-  const r = await pool.query(`
-    SELECT u.id as usuario_id, u.nombre, COALESCE(mundial.total, 0) as puntos
-    FROM usuarios u
-    LEFT JOIN (
-      SELECT usuario_id, SUM(total) as total FROM (
-        SELECT mp.usuario_id, SUM(mp.puntos) as total
-        FROM mundial_pronosticos mp
-        GROUP BY mp.usuario_id
-        UNION ALL
-        SELECT mpc.usuario_id, SUM(mpc.puntos) as total
-        FROM mundial_puntos_clasificacion mpc
-        GROUP BY mpc.usuario_id
-        UNION ALL
-        SELECT usuario_id, COALESCE(puntos, 0) as total
-        FROM mundial_predicciones_campeon
-      ) sub
-      GROUP BY usuario_id
-    ) mundial ON mundial.usuario_id = u.id
-    WHERE u.rol != 'admin'
-      AND (u.activo_mundial = true OR mundial.total IS NOT NULL)
-    ORDER BY puntos DESC, u.nombre ASC
-  `);
-  return r.rows;
-}
-
-// Ganador(es) de "Fase de Grupos" del Mundial: premio aparte del acumulado
-// final, igual fórmula que usa POST /api/mundial-calcular/ganador-fase-grupos
-// (suma de jornadas 1-3 + puntos de clasificación 16VOS), pero calculado en
-// vivo acá -- no depende de que el admin haya presionado ese botón (y
-// tampoco de mundial_ganadores_fase_grupos, que solo guarda una foto fija
-// del momento en que se calculó).
-async function faseGruposMundial() {
-  const r = await pool.query(`
-    SELECT u.id as usuario_id, u.nombre,
-      COALESCE(partidos.total, 0) + COALESCE(clasificacion.total, 0) as puntos
-    FROM usuarios u
-    LEFT JOIN (
-      SELECT mp.usuario_id, SUM(mp.puntos) as total
-      FROM mundial_pronosticos mp
-      INNER JOIN mundial_jornadas mj ON mp.jornada_id = mj.id
-      WHERE mj.numero IN (1, 2, 3)
-      GROUP BY mp.usuario_id
-    ) partidos ON partidos.usuario_id = u.id
-    LEFT JOIN (
-      SELECT usuario_id, SUM(puntos) as total
-      FROM mundial_puntos_clasificacion
-      WHERE fase LIKE '16VOS_%'
-      GROUP BY usuario_id
-    ) clasificacion ON clasificacion.usuario_id = u.id
-    WHERE u.rol != 'admin'
-      AND (partidos.total IS NOT NULL OR clasificacion.total IS NOT NULL)
-    ORDER BY puntos DESC, u.nombre ASC
-  `);
-  return r.rows;
-}
-
-const RANKING_ACUMULADO_POR_COMPETENCIA = {
-  'Torneo Nacional': rankingAcumuladoNacional,
-  'Copa Libertadores': rankingAcumuladoLibertadores,
-  'Copa Sudamericana': rankingAcumuladoSudamericana,
-  'Mundial de Fútbol': rankingAcumuladoMundial
+const NOMBRE_TORNEO = {
+  torneo_nacional: 'Torneo Nacional',
+  libertadores: 'Copa Libertadores',
+  sudamericana: 'Copa Sudamericana',
+  mundial: 'Mundial de Fútbol'
 };
-
-function asignarPosiciones(filas) {
-  // Empates comparten posición (igual que "los invitados" en el resto del
-  // sistema: ganadores_jornada/acumulado permiten más de un "1er lugar").
-  let posicion = 0;
-  let anterior = null;
-  return filas.map((f, idx) => {
-    if (anterior === null || f.puntos !== anterior) {
-      posicion = idx + 1;
-    }
-    anterior = f.puntos;
-    return { posicion, nombre: f.nombre, puntos: Number(f.puntos) || 0 };
-  });
-}
 
 // GET /api/ranking-unificado/actual - misma fórmula que rankingUnificado.js,
 // duplicada acá porque ese endpoint solo devuelve el total combinado (no
@@ -416,15 +206,19 @@ async function obtenerUnificadoHistorico() {
   };
 }
 
-// Tabla de montos entregados: une los mismos 8 orígenes de ganadores que ya
-// usa GET /api/tesoreria/premios (acumulado_1/2/3 por ranking de puntaje
-// para Torneo Nacional/Libertadores/Sudamericana, y por columna `posicion`
-// para Mundial, que sí la guarda), filtrando a lo efectivamente entregado
-// (entregado = true). El tipo tiene que coincidir carácter a carácter con
-// el que usa tesoreria.js al grabar tesoreria_premios_entregados
-// ('acumulado_1'/'acumulado_2'/'acumulado_3', no 'acumulado' a secas) o el
-// JOIN no encuentra nada y los montos de acumulado quedan invisibles.
-async function obtenerTesoreria() {
+// Consulta cruda de premios entregados: une los mismos 8 orígenes de
+// ganadores que ya usa GET /api/tesoreria/premios (acumulado_1/2/3 por
+// ranking de puntaje para Torneo Nacional/Libertadores/Sudamericana, y por
+// columna `posicion` para Mundial, que sí la guarda), filtrando a lo
+// efectivamente entregado (entregado = true). El tipo tiene que coincidir
+// carácter a carácter con el que usa tesoreria.js al grabar
+// tesoreria_premios_entregados ('acumulado_1'/'acumulado_2'/'acumulado_3',
+// no 'acumulado' a secas) o el JOIN no encuentra nada y los montos de
+// acumulado quedan invisibles. Devuelve las filas crudas (torneo, tipo,
+// referencia, usuario_nombre, monto); tanto la tabla de "Montos de Dinero
+// Entregados" como la tabla "Balance" se arman a partir de esto mismo, para
+// que ambas siempre cuadren entre sí.
+async function obtenerPremiosEntregadosRaw() {
   const tablas = await pool.query(`
     SELECT table_name FROM information_schema.tables
     WHERE table_schema = 'public'
@@ -500,19 +294,22 @@ async function obtenerTesoreria() {
     ORDER BY u.nombre, g.torneo, g.tipo, g.referencia
   `);
 
-  const nombreTorneo = {
-    torneo_nacional: 'Torneo Nacional',
-    libertadores: 'Copa Libertadores',
-    sudamericana: 'Copa Sudamericana',
-    mundial: 'Mundial de Fútbol'
-  };
+  return result.rows;
+}
 
+// Arma la tabla de "Montos de Dinero Entregados" (una fila por usuario +
+// competencia, más una fila-resumen de Total General al cierre del grupo de
+// cada usuario) y agrega al final una fila con la Suma Total de Premios
+// (todas las competencias, todos los usuarios) -- ese mismo total es el que
+// usa la tabla Balance para cuadrar contra las cuotas recibidas.
+function construirFilasTesoreria(rows) {
   // Una fila por usuario+torneo (se arma el detalle de jornadas/acumulados
   // de ESE torneo), pero el total general es por usuario, sumando TODOS
   // sus torneos -- se calcula en una segunda pasada.
   const porUsuarioTorneo = {};
   const totalPorUsuario = {};
-  result.rows.forEach(row => {
+  let sumaTotalPremios = 0;
+  rows.forEach(row => {
     const key = `${row.usuario_nombre}|${row.torneo}`;
     if (!porUsuarioTorneo[key]) {
       porUsuarioTorneo[key] = { usuario: row.usuario_nombre, torneo: row.torneo, jornadas: [], acumulados: [], total: 0 };
@@ -520,6 +317,7 @@ async function obtenerTesoreria() {
     const monto = Number(row.monto) || 0;
     porUsuarioTorneo[key].total += monto;
     totalPorUsuario[row.usuario_nombre] = (totalPorUsuario[row.usuario_nombre] || 0) + monto;
+    sumaTotalPremios += monto;
     const texto = `${row.referencia}: $${monto.toLocaleString('es-CL')}`;
     if (row.tipo === 'jornada') porUsuarioTorneo[key].jornadas.push(texto);
     else porUsuarioTorneo[key].acumulados.push(texto);
@@ -531,7 +329,7 @@ async function obtenerTesoreria() {
   // fila de competencia.
   const filas = Object.values(porUsuarioTorneo).map(v => ({
     usuario: v.usuario,
-    competencia: nombreTorneo[v.torneo] || v.torneo,
+    competencia: NOMBRE_TORNEO[v.torneo] || v.torneo,
     montosTexto: [...v.jornadas, ...v.acumulados].join('\n'),
     montoTotal: v.total
   }));
@@ -558,119 +356,78 @@ async function obtenerTesoreria() {
     filasConTotal.push({ tipo: 'totalGeneral', usuario, montoTotalGeneral: totalPorUsuario[usuario] });
   }
 
+  // Fila final de la tabla completa: suma de todos los premios entregados,
+  // de todos los usuarios y todas las competencias.
+  filasConTotal.push({ tipo: 'sumaTotalPremios', montoTotal: sumaTotalPremios });
+
   return filasConTotal;
 }
 
-async function construirDatosResumenAnio(anio) {
-  const competenciasPdf = [];
-  const jornadaWinnersPorCompetencia = {}; // nombre -> Set(nombre jugador)
-  const acumuladoPorCompetencia = {}; // nombre -> filas con posicion
-  const faseGruposGanadores = new Set(); // ganador(es) de Fase de Grupos (Mundial)
+// Balance: cuadra el dinero recibido como cuota de cada competencia contra
+// el dinero entregado como premios en esa misma competencia. Copa Gino
+// Pérez no participa de este cuadre (no tiene cuota propia acá, igual que
+// no tiene su propia sección en el resto de este informe).
+async function construirBalance(premiosRaw, participantesPorCompetencia) {
+  const [configResult, pagosResult] = await Promise.all([
+    pool.query(`SELECT torneo, cuota FROM tesoreria_configuracion`),
+    pool.query(`SELECT torneo, COUNT(*) AS pagados FROM tesoreria_pagos WHERE cuota_pagada = true GROUP BY torneo`)
+  ]);
 
-  for (const comp of COMPETENCIAS) {
-    const top = await topPorJornada(comp.tPron, comp.tPartidos, comp.tJornadas);
+  const cuotaPorTorneo = {};
+  configResult.rows.forEach(r => { cuotaPorTorneo[r.torneo] = Number(r.cuota) || 0; });
 
-    const porJornada = {};
-    top.forEach(f => {
-      if (!porJornada[f.jornada_numero]) porJornada[f.jornada_numero] = [];
-      porJornada[f.jornada_numero].push(f);
-    });
+  const pagadosPorTorneo = {};
+  pagosResult.rows.forEach(r => { pagadosPorTorneo[r.torneo] = Number(r.pagados) || 0; });
 
-    const topPorJornadaArr = Object.keys(porJornada)
-      .map(Number)
-      .sort((a, b) => a - b)
-      .map(jornada => ({
-        jornada,
-        filas: porJornada[jornada]
-          .filter(f => f.posicion <= 3)
-          .map(f => ({ posicion: f.posicion, nombre: f.nombre, puntos: f.puntos_jornada }))
-      }));
+  const premiosPorTorneo = {};
+  premiosRaw.forEach(row => {
+    premiosPorTorneo[row.torneo] = (premiosPorTorneo[row.torneo] || 0) + (Number(row.monto) || 0);
+  });
 
-    const ganadoresPorJornadaArr = topPorJornadaArr
-      .map(j => ({ jornada: j.jornada, nombres: j.filas.filter(f => f.posicion === 1).map(f => f.nombre) }))
-      .filter(j => j.nombres.length > 0);
-
-    const ganadoresSet = new Set();
-    const conteoJornadasGanadas = {};
-    ganadoresPorJornadaArr.forEach(j => {
-      j.nombres.forEach(nombre => {
-        ganadoresSet.add(nombre);
-        conteoJornadasGanadas[nombre] = (conteoJornadasGanadas[nombre] || 0) + 1;
-      });
-    });
-    jornadaWinnersPorCompetencia[comp.nombre] = ganadoresSet;
-
-    const totalJornadasGanadas = Object.entries(conteoJornadasGanadas)
-      .map(([nombre, total]) => ({ nombre, total }))
-      .sort((a, b) => b.total - a.total || a.nombre.localeCompare(b.nombre, 'es'));
-
-    const acumuladoRaw = await RANKING_ACUMULADO_POR_COMPETENCIA[comp.nombre]();
-    const rankingAcumulado = asignarPosiciones(acumuladoRaw);
-    acumuladoPorCompetencia[comp.nombre] = rankingAcumulado;
-
-    const competenciaPdf = {
-      nombre: comp.nombre,
-      topPorJornada: topPorJornadaArr,
-      ganadoresPorJornada: ganadoresPorJornadaArr,
-      totalJornadasGanadas,
-      rankingAcumulado
+  const filas = COMPETENCIAS.map(comp => {
+    const cuota = cuotaPorTorneo[comp.torneoKey] || 0;
+    const pagados = pagadosPorTorneo[comp.torneoKey] || 0;
+    return {
+      competencia: comp.nombre,
+      participantes: participantesPorCompetencia[comp.nombre] || 0,
+      cuota,
+      totalCuotas: pagados * cuota,
+      totalPremios: premiosPorTorneo[comp.torneoKey] || 0
     };
-
-    // "Fase de Grupos" del Mundial es un premio aparte del acumulado final
-    // (jornadas 1-3 + clasificación 16vos): cuenta como título propio, no
-    // solo como un monto entregado en la tabla de tesorería.
-    if (comp.nombre === 'Mundial de Fútbol') {
-      const faseGruposRaw = await faseGruposMundial();
-      const faseGruposRanking = asignarPosiciones(faseGruposRaw);
-      competenciaPdf.faseGrupos = faseGruposRanking.filter(f => f.posicion <= 3);
-      faseGruposRanking.filter(f => f.posicion === 1).forEach(f => faseGruposGanadores.add(f.nombre));
-    }
-
-    competenciasPdf.push(competenciaPdf);
-  }
-
-  // ---- Ranking de la Vergüenza extendido ----
-  const usuariosActivosResult = await pool.query(`
-    SELECT nombre FROM usuarios
-    WHERE rol != 'admin'
-      AND (activo_torneo_nacional = true OR activo_libertadores = true
-        OR activo_sudamericana = true OR activo_mundial = true)
-  `);
-
-  const conTitulo = new Set();
-  Object.values(jornadaWinnersPorCompetencia).forEach(set => set.forEach(n => conTitulo.add(n)));
-  Object.values(acumuladoPorCompetencia).forEach(filas => {
-    filas.filter(f => f.posicion === 1).forEach(f => conTitulo.add(f.nombre));
-  });
-  faseGruposGanadores.forEach(n => conTitulo.add(n));
-
-  const sinTitulo = usuariosActivosResult.rows
-    .filter(u => !conTitulo.has(u.nombre))
-    .map(u => ({ nombre: u.nombre }))
-    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-
-  const ultimosLugares = [];
-  Object.entries(acumuladoPorCompetencia).forEach(([competencia, filas]) => {
-    if (filas.length === 0) return;
-    const maxPos = Math.max(...filas.map(f => f.posicion));
-    filas.filter(f => f.posicion === maxPos).forEach(f => {
-      ultimosLugares.push({ competencia, nombre: f.nombre, puntos: f.puntos });
-    });
   });
 
-  const [unificadoActual, unificadoHistorico, tesoreria] = await Promise.all([
+  const totalCuotas = filas.reduce((sum, f) => sum + f.totalCuotas, 0);
+  const totalPremios = filas.reduce((sum, f) => sum + f.totalPremios, 0);
+
+  return { filas, totalCuotas, totalPremios, diferencia: totalCuotas - totalPremios };
+}
+
+async function construirDatosResumenAnio(anio) {
+  const titulos = await calcularTitulosPorCompetencia();
+  const vergonzosa = await calcularVergonzosa(titulos);
+
+  const [unificadoActual, unificadoHistorico, premiosRaw] = await Promise.all([
     obtenerUnificadoActual(),
     obtenerUnificadoHistorico(),
-    obtenerTesoreria()
+    obtenerPremiosEntregadosRaw()
   ]);
+
+  const participantesPorCompetencia = {};
+  Object.entries(titulos.acumuladoPorCompetencia).forEach(([nombre, filas]) => {
+    participantesPorCompetencia[nombre] = filas.length;
+  });
+
+  const tesoreria = construirFilasTesoreria(premiosRaw);
+  const balance = await construirBalance(premiosRaw, participantesPorCompetencia);
 
   return {
     anio,
-    competencias: competenciasPdf,
-    vergonzosa: { sinTitulo, ultimosLugares },
+    competencias: titulos.competencias,
+    vergonzosa,
     unificadoActual,
     unificadoHistorico,
-    tesoreria
+    tesoreria,
+    balance
   };
 }
 
