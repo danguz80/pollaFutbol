@@ -57,7 +57,10 @@ async function topPorJornada(tPron, tPartidos, tJornadas) {
         u.id AS usuario_id,
         u.nombre AS nombre,
         SUM(pr.puntos) AS puntos_jornada,
-        RANK() OVER (PARTITION BY j.numero ORDER BY SUM(pr.puntos) DESC, u.nombre ASC) AS posicion
+        -- Solo por puntos: si el ORDER BY de RANK() incluyera u.nombre como
+        -- desempate, cada fila quedaría con una posición distinta aunque
+        -- tengan los mismos puntos y nunca se detectaría un empate real.
+        RANK() OVER (PARTITION BY j.numero ORDER BY SUM(pr.puntos) DESC) AS posicion
       FROM ${tPron} pr
       JOIN ${tPartidos} pa ON pr.partido_id = pa.id
       JOIN ${tJornadas} j ON pa.jornada_id = j.id
@@ -81,6 +84,9 @@ async function topPorJornada(tPron, tPartidos, tJornadas) {
 // (evita recalcular con otra lógica y volver a introducir el doble conteo
 // que ya se corrigió ahí para Libertadores).
 async function rankingAcumuladoNacional() {
+  // activo_torneo_nacional=true O con puntos reales registrados: un usuario
+  // que ya fue desactivado (limpieza de admin tras pagar los premios) no
+  // debe desaparecer del resumen de UN año en el que sí jugó y ganó algo.
   const r = await pool.query(`
     SELECT u.id as usuario_id, u.nombre,
       COALESCE(nacional.total, 0) + COALESCE(tp.total, 0) as puntos
@@ -91,7 +97,8 @@ async function rankingAcumuladoNacional() {
     LEFT JOIN (
       SELECT usuario_id, SUM(puntos) as total FROM tabla_posiciones_puntos GROUP BY usuario_id
     ) tp ON tp.usuario_id = u.id
-    WHERE u.rol != 'admin' AND u.activo_torneo_nacional = true
+    WHERE u.rol != 'admin'
+      AND (u.activo_torneo_nacional = true OR nacional.total IS NOT NULL OR tp.total IS NOT NULL)
     ORDER BY puntos DESC, u.nombre ASC
   `);
   return r.rows;
@@ -117,7 +124,8 @@ async function rankingAcumuladoLibertadores() {
       ) sub
       GROUP BY usuario_id
     ) libertadores ON libertadores.usuario_id = u.id
-    WHERE u.rol != 'admin' AND u.activo_libertadores = true
+    WHERE u.rol != 'admin'
+      AND (u.activo_libertadores = true OR libertadores.total IS NOT NULL)
     ORDER BY puntos DESC, u.nombre ASC
   `);
   return r.rows;
@@ -139,7 +147,8 @@ async function rankingAcumuladoSudamericana() {
       ) sub
       GROUP BY usuario_id
     ) sudamericana ON sudamericana.usuario_id = u.id
-    WHERE u.rol != 'admin' AND u.activo_sudamericana = true
+    WHERE u.rol != 'admin'
+      AND (u.activo_sudamericana = true OR sudamericana.total IS NOT NULL)
     ORDER BY puntos DESC, u.nombre ASC
   `);
   return r.rows;
@@ -164,7 +173,8 @@ async function rankingAcumuladoMundial() {
       ) sub
       GROUP BY usuario_id
     ) mundial ON mundial.usuario_id = u.id
-    WHERE u.rol != 'admin' AND u.activo_mundial = true
+    WHERE u.rol != 'admin'
+      AND (u.activo_mundial = true OR mundial.total IS NOT NULL)
     ORDER BY puntos DESC, u.nombre ASC
   `);
   return r.rows;
@@ -484,32 +494,40 @@ async function obtenerTesoreria() {
     else porUsuarioTorneo[key].acumulados.push(texto);
   });
 
-  // El total de la fila ya no va en su propia columna: se agrega como
-  // última línea del listado de montos ("debajo de todos los montos").
+  // El total de cada fila (usuario+competencia) va en su propia columna
+  // "Total"; el total general del usuario (suma de todos sus "Total") se
+  // agrega como una fila aparte al cierre de su grupo, no repetido en cada
+  // fila de competencia.
   const filas = Object.values(porUsuarioTorneo).map(v => ({
     usuario: v.usuario,
     competencia: nombreTorneo[v.torneo] || v.torneo,
-    montosTexto: [...v.jornadas, ...v.acumulados, `Total: $${v.total.toLocaleString('es-CL')}`].join('\n'),
-    montoTotal: v.total,
-    montoTotalGeneral: totalPorUsuario[v.usuario]
+    montosTexto: [...v.jornadas, ...v.acumulados].join('\n'),
+    montoTotal: v.total
   }));
 
   // De los que ganaron más plata a los que ganaron menos (por el total
   // general del jugador, no por torneo); dentro de un mismo jugador, el
   // torneo con más plata primero.
   filas.sort((a, b) =>
-    b.montoTotalGeneral - a.montoTotalGeneral ||
+    totalPorUsuario[b.usuario] - totalPorUsuario[a.usuario] ||
     a.usuario.localeCompare(b.usuario, 'es') ||
     b.montoTotal - a.montoTotal
   );
 
-  // Marcar la última fila de cada jugador para el borde grueso que separa
-  // un jugador del siguiente en el PDF.
-  filas.forEach((fila, idx) => {
-    fila.finDeGrupo = idx === filas.length - 1 || filas[idx + 1].usuario !== fila.usuario;
-  });
+  // Intercala, al cierre de cada grupo de usuario, una fila-resumen con el
+  // Total General de ese jugador (suma de todas sus competencias).
+  const filasConTotal = [];
+  let i = 0;
+  while (i < filas.length) {
+    const usuario = filas[i].usuario;
+    while (i < filas.length && filas[i].usuario === usuario) {
+      filasConTotal.push({ tipo: 'detalle', ...filas[i] });
+      i++;
+    }
+    filasConTotal.push({ tipo: 'totalGeneral', usuario, montoTotalGeneral: totalPorUsuario[usuario] });
+  }
 
-  return filas;
+  return filasConTotal;
 }
 
 async function construirDatosResumenAnio(anio) {
