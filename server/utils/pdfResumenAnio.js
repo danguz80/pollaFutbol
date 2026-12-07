@@ -40,8 +40,12 @@ const PAD_Y = 3;
  *   topPorJornada: Array<{jornada:number, filas: Array<{posicion:number, nombre:string, puntos:number}>}>,
  *   ganadoresPorJornada: Array<{jornada:number, nombres: string[]}>,
  *   totalJornadasGanadas: Array<{nombre:string, total:number}>,
- *   rankingAcumulado: Array<{posicion:number, nombre:string, puntos:number}>
+ *   rankingAcumulado: Array<{posicion:number, nombre:string, puntos:number}>,
+ *   faseGrupos?: Array<{posicion:number, nombre:string, puntos:number}>
  * }
+ * faseGrupos solo viene presente en la competencia "Mundial de Fútbol"
+ * (premio de Fase de Grupos: jornadas 1-3 + clasificación 16vos, aparte del
+ * acumulado final de todo el torneo).
  * FilaTesoreria es una de dos formas, distinguidas por `tipo`:
  *   { tipo: 'detalle', usuario, competencia, montosTexto, montoTotal }
  *   { tipo: 'totalGeneral', usuario, montoTotalGeneral }
@@ -146,6 +150,17 @@ export function generarPdfResumenAnioBuffer(datos) {
               cells: [String(r.posicion), r.nombre, String(r.puntos)],
               destacada: r.posicion <= 3,
               destacadaGris: r.posicion === maxPos
+            }))
+          );
+        }
+
+        if (comp.faseGrupos && comp.faseGrupos.length > 0) {
+          dibujarSubtitulo(doc, pageWidth, 'GANADOR FASE DE GRUPOS');
+          dibujarTabla(doc, pageWidth,
+            [{ h: 'Pos.', f: 0.15, align: 'center' }, { h: 'Jugador', f: 0.55 }, { h: 'Puntos', f: 0.30, align: 'center' }],
+            comp.faseGrupos.map(r => ({
+              cells: [String(r.posicion), r.nombre, String(r.puntos)],
+              destacada: r.posicion <= 3
             }))
           );
         }

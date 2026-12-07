@@ -180,6 +180,37 @@ async function rankingAcumuladoMundial() {
   return r.rows;
 }
 
+// Ganador(es) de "Fase de Grupos" del Mundial: premio aparte del acumulado
+// final, igual fórmula que usa POST /api/mundial-calcular/ganador-fase-grupos
+// (suma de jornadas 1-3 + puntos de clasificación 16VOS), pero calculado en
+// vivo acá -- no depende de que el admin haya presionado ese botón (y
+// tampoco de mundial_ganadores_fase_grupos, que solo guarda una foto fija
+// del momento en que se calculó).
+async function faseGruposMundial() {
+  const r = await pool.query(`
+    SELECT u.id as usuario_id, u.nombre,
+      COALESCE(partidos.total, 0) + COALESCE(clasificacion.total, 0) as puntos
+    FROM usuarios u
+    LEFT JOIN (
+      SELECT mp.usuario_id, SUM(mp.puntos) as total
+      FROM mundial_pronosticos mp
+      INNER JOIN mundial_jornadas mj ON mp.jornada_id = mj.id
+      WHERE mj.numero IN (1, 2, 3)
+      GROUP BY mp.usuario_id
+    ) partidos ON partidos.usuario_id = u.id
+    LEFT JOIN (
+      SELECT usuario_id, SUM(puntos) as total
+      FROM mundial_puntos_clasificacion
+      WHERE fase LIKE '16VOS_%'
+      GROUP BY usuario_id
+    ) clasificacion ON clasificacion.usuario_id = u.id
+    WHERE u.rol != 'admin'
+      AND (partidos.total IS NOT NULL OR clasificacion.total IS NOT NULL)
+    ORDER BY puntos DESC, u.nombre ASC
+  `);
+  return r.rows;
+}
+
 const RANKING_ACUMULADO_POR_COMPETENCIA = {
   'Torneo Nacional': rankingAcumuladoNacional,
   'Copa Libertadores': rankingAcumuladoLibertadores,
@@ -534,6 +565,7 @@ async function construirDatosResumenAnio(anio) {
   const competenciasPdf = [];
   const jornadaWinnersPorCompetencia = {}; // nombre -> Set(nombre jugador)
   const acumuladoPorCompetencia = {}; // nombre -> filas con posicion
+  const faseGruposGanadores = new Set(); // ganador(es) de Fase de Grupos (Mundial)
 
   for (const comp of COMPETENCIAS) {
     const top = await topPorJornada(comp.tPron, comp.tPartidos, comp.tJornadas);
@@ -576,13 +608,25 @@ async function construirDatosResumenAnio(anio) {
     const rankingAcumulado = asignarPosiciones(acumuladoRaw);
     acumuladoPorCompetencia[comp.nombre] = rankingAcumulado;
 
-    competenciasPdf.push({
+    const competenciaPdf = {
       nombre: comp.nombre,
       topPorJornada: topPorJornadaArr,
       ganadoresPorJornada: ganadoresPorJornadaArr,
       totalJornadasGanadas,
       rankingAcumulado
-    });
+    };
+
+    // "Fase de Grupos" del Mundial es un premio aparte del acumulado final
+    // (jornadas 1-3 + clasificación 16vos): cuenta como título propio, no
+    // solo como un monto entregado en la tabla de tesorería.
+    if (comp.nombre === 'Mundial de Fútbol') {
+      const faseGruposRaw = await faseGruposMundial();
+      const faseGruposRanking = asignarPosiciones(faseGruposRaw);
+      competenciaPdf.faseGrupos = faseGruposRanking.filter(f => f.posicion <= 3);
+      faseGruposRanking.filter(f => f.posicion === 1).forEach(f => faseGruposGanadores.add(f.nombre));
+    }
+
+    competenciasPdf.push(competenciaPdf);
   }
 
   // ---- Ranking de la Vergüenza extendido ----
@@ -598,6 +642,7 @@ async function construirDatosResumenAnio(anio) {
   Object.values(acumuladoPorCompetencia).forEach(filas => {
     filas.filter(f => f.posicion === 1).forEach(f => conTitulo.add(f.nombre));
   });
+  faseGruposGanadores.forEach(n => conTitulo.add(n));
 
   const sinTitulo = usuariosActivosResult.rows
     .filter(u => !conTitulo.has(u.nombre))
@@ -629,11 +674,148 @@ async function construirDatosResumenAnio(anio) {
   };
 }
 
+// Diagnóstico: detalle de qué ganó (o no) cada usuario, categoría por
+// categoría, para poder revisar casos puntuales sin acceso directo a la
+// base de datos de producción. Reutiliza exactamente las mismas funciones
+// que arman el PDF, así que el resultado coincide con lo que el PDF
+// terminaría mostrando.
+async function construirDiagnostico() {
+  const usuariosResult = await pool.query(`
+    SELECT nombre, activo_torneo_nacional, activo_libertadores, activo_sudamericana, activo_mundial
+    FROM usuarios WHERE rol != 'admin' ORDER BY nombre ASC
+  `);
+
+  const porUsuario = {};
+  usuariosResult.rows.forEach(u => {
+    porUsuario[u.nombre] = {
+      nombre: u.nombre,
+      activo: {
+        'Torneo Nacional': u.activo_torneo_nacional,
+        'Copa Libertadores': u.activo_libertadores,
+        'Copa Sudamericana': u.activo_sudamericana,
+        'Mundial de Fútbol': u.activo_mundial
+      },
+      competencias: {},
+      faseGrupos: null,
+      tieneTitulo: false
+    };
+  });
+
+  for (const comp of COMPETENCIAS) {
+    const top = await topPorJornada(comp.tPron, comp.tPartidos, comp.tJornadas);
+    const jornadasGanadasPorNombre = {};
+    top.filter(f => f.posicion === 1).forEach(f => {
+      if (!jornadasGanadasPorNombre[f.nombre]) jornadasGanadasPorNombre[f.nombre] = [];
+      jornadasGanadasPorNombre[f.nombre].push(f.jornada_numero);
+    });
+
+    const acumuladoRaw = await RANKING_ACUMULADO_POR_COMPETENCIA[comp.nombre]();
+    const acumulado = asignarPosiciones(acumuladoRaw);
+
+    const nombresVistos = new Set();
+    acumulado.forEach(f => {
+      if (!porUsuario[f.nombre]) return;
+      nombresVistos.add(f.nombre);
+      porUsuario[f.nombre].competencias[comp.nombre] = {
+        jornadasGanadas: jornadasGanadasPorNombre[f.nombre] || [],
+        acumuladoPosicion: f.posicion,
+        acumuladoPuntos: f.puntos
+      };
+      if (f.posicion === 1 || (jornadasGanadasPorNombre[f.nombre] || []).length > 0) {
+        porUsuario[f.nombre].tieneTitulo = true;
+      }
+    });
+
+    // Por si alguien ganó una jornada pero no quedó en el ranking acumulado
+    // de esa competencia (no debería pasar tras el fix de activos, pero se
+    // deja registrado para que el diagnóstico no lo esconda).
+    Object.keys(jornadasGanadasPorNombre).forEach(nombre => {
+      if (!porUsuario[nombre] || nombresVistos.has(nombre)) return;
+      porUsuario[nombre].competencias[comp.nombre] = {
+        jornadasGanadas: jornadasGanadasPorNombre[nombre],
+        acumuladoPosicion: null,
+        acumuladoPuntos: null
+      };
+      porUsuario[nombre].tieneTitulo = true;
+    });
+  }
+
+  const faseGruposRanking = asignarPosiciones(await faseGruposMundial());
+  faseGruposRanking.forEach(f => {
+    if (!porUsuario[f.nombre]) return;
+    porUsuario[f.nombre].faseGrupos = { posicion: f.posicion, puntos: f.puntos };
+    if (f.posicion === 1) porUsuario[f.nombre].tieneTitulo = true;
+  });
+
+  return Object.values(porUsuario).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+}
+
 const INTRO_TEXTO = (anio) =>
   `Dejamos ante ustedes el informe final de la temporada ${anio}: un año en que reímos, nos burlamos sin piedad, celebramos como corresponde y, algunos, sufrimos en silencio (o no tanto). Pero lo más importante —y que quede grabado en piedra— es que fuimos testigos del Torneo de Competencias más transparente de la historia. Así será recordado. Por los siglos de los siglos.`;
 
 const OUTRO_TEXTO =
   `Quedan todos cordialmente invitados a participar el próximo año, para que puedan ser parte, una vez más, de este Torneo tan merecidamente premiado por su intachable transparencia.`;
+
+// GET /api/resumen-anio/diagnostico (admin) - reporte de texto plano,
+// usuario por usuario, de qué títulos ganó (jornada/acumulado/fase de
+// grupos) en cada competencia. Pensado para revisar casos puntuales sin
+// necesitar acceso directo a la base de datos.
+router.get('/diagnostico', verifyToken, authorizeRoles('admin'), async (req, res) => {
+  try {
+    const datos = await construirDiagnostico();
+    const lineas = [];
+    const fecha = new Date().toLocaleString('es-CL', { timeZone: 'America/Santiago' });
+    lineas.push(`DIAGNÓSTICO DE TÍTULOS — generado ${fecha}`);
+    lineas.push('='.repeat(70));
+
+    datos.forEach(u => {
+      lineas.push('');
+      lineas.push(`--- ${u.nombre} ---`);
+      const activos = Object.entries(u.activo).filter(([, v]) => v).map(([k]) => k);
+      lineas.push(`  Activo en: ${activos.length ? activos.join(', ') : '(ninguna)'}`);
+
+      COMPETENCIAS.forEach(({ nombre }) => {
+        const c = u.competencias[nombre];
+        if (!c) {
+          lineas.push(`  ${nombre}: sin participación registrada`);
+          return;
+        }
+        const jornadasTxt = c.jornadasGanadas.length > 0
+          ? `jornadas ganadas: ${c.jornadasGanadas.join(', ')}`
+          : 'ninguna jornada ganada';
+        const acumuladoTxt = c.acumuladoPosicion != null
+          ? `acumulado: ${c.acumuladoPosicion}° lugar (${c.acumuladoPuntos} pts)`
+          : 'sin ranking acumulado';
+        lineas.push(`  ${nombre}: ${jornadasTxt} | ${acumuladoTxt}`);
+      });
+
+      if (u.faseGrupos) {
+        lineas.push(`  Mundial - Fase de Grupos: ${u.faseGrupos.posicion}° lugar (${u.faseGrupos.puntos} pts)`);
+      }
+
+      lineas.push(`  >>> TIENE TÍTULO: ${u.tieneTitulo ? 'SÍ' : 'NO'}`);
+    });
+
+    const sinTitulo = datos.filter(u => !u.tieneTitulo);
+    lineas.push('');
+    lineas.push('='.repeat(70));
+    lineas.push(`USUARIOS SIN NINGÚN TÍTULO (${sinTitulo.length}):`);
+    if (sinTitulo.length === 0) {
+      lineas.push('  Ninguno: todos ganaron al menos un título.');
+    } else {
+      sinTitulo.forEach(u => {
+        const activoEnAlguna = Object.values(u.activo).some(Boolean);
+        lineas.push(`  - ${u.nombre}${activoEnAlguna ? '' : ' (inactivo en todas las competencias -- no aparece en el PDF)'}`);
+      });
+    }
+
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.send(lineas.join('\n'));
+  } catch (error) {
+    console.error('Error generando diagnóstico:', error);
+    res.status(500).json({ error: 'Error generando diagnóstico', details: error.message });
+  }
+});
 
 // GET /api/resumen-anio/:anio/pdf (admin)
 router.get('/:anio/pdf', verifyToken, authorizeRoles('admin'), async (req, res) => {
