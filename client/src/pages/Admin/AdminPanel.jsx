@@ -49,6 +49,7 @@ export default function AdminPanel() {
   const [prediccionesUsuarios, setPrediccionesUsuarios] = useState([]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  const [generandoResumen, setGenerandoResumen] = useState(false);
 
   // Obtener jornadas al montar
   useEffect(() => {
@@ -331,6 +332,39 @@ export default function AdminPanel() {
     } catch (error) {
       alert("❌ Error de conexión al actualizar ganadores");
       console.error(error);
+    }
+  };
+
+  // Descargar el PDF "Resumen del Año" (todas las competencias del año en
+  // curso, ranking de la vergüenza, ranking unificado y tesorería).
+  const generarResumenAnio = async () => {
+    const token = localStorage.getItem("token");
+    const anio = new Date().getFullYear();
+    if (!confirm(`¿Generar el PDF de Resumen del Año ${anio}? Puede tardar algunos segundos.`)) return;
+
+    setGenerandoResumen(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/resumen-anio/${anio}/pdf`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || "Error al generar el PDF");
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `ResumenDelAnio_${anio}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      alert(`❌ ${error.message || "Error al generar el Resumen del Año"}`);
+      console.error(error);
+    } finally {
+      setGenerandoResumen(false);
     }
   };
 
@@ -634,6 +668,11 @@ export default function AdminPanel() {
         </button>
         <button onClick={() => navigate("/admin/notificaciones")} className="btn btn-secondary">
           🔔 Gestión de Notificaciones
+        </button>
+      </div>
+      <div className="mb-3 d-flex gap-2 flex-wrap">
+        <button onClick={generarResumenAnio} className="btn btn-dark" disabled={generandoResumen}>
+          {generandoResumen ? "Generando..." : "📊 Resumen del Año"}
         </button>
       </div>
 

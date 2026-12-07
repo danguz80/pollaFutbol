@@ -56,6 +56,7 @@ import clasificacionMundialRoutes from "./routes/clasificacionMundial.js";
 import puntuacionMundialRoutes from "./routes/puntuacionMundial.js";
 import calcularPuntosMundialRoutes from "./routes/calcularPuntosMundial.js";
 import tesoreriaRoutes from "./routes/tesoreria.js";
+import resumenAnioRoutes from "./routes/resumenAnio.js";
 
 dotenv.config();
 
@@ -339,6 +340,7 @@ app.use('/api/mundial-clasificados', mundialClasificadosRoutes);
 app.use('/api/mundial-puntuacion', puntuacionMundialRoutes);
 app.use('/api/mundial-calcular', calcularPuntosMundialRoutes);
 app.use('/api/tesoreria', tesoreriaRoutes);
+app.use('/api/resumen-anio', resumenAnioRoutes);
 
 app.get("/", (req, res) => {
   res.send("API de Campeonato Itaú funcionando ✅");
