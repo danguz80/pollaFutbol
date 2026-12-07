@@ -23,6 +23,40 @@ router.get("/lista", async (req, res) => {
     }
 });
 
+// 📌 Crear usuario "histórico" (Admin): solo para registros que necesitan
+// existir en `usuarios` para poder asignarles puntajes antiguos (ej. carga
+// de Ranking Unificado Histórico) pero que no son jugadores activos hoy --
+// sin email/contraseña reales (no pueden loguearse: se genera un email y
+// contraseña sintéticos únicos, nunca comunicados) y sin quedar adherido a
+// ninguna competencia (todos los activo_* en false).
+router.post("/crear-historico", verifyToken, authorizeRoles("admin"), async (req, res) => {
+    const { nombre } = req.body;
+
+    if (!nombre || !nombre.trim()) {
+        return res.status(400).json({ error: "Falta el nombre" });
+    }
+
+    try {
+        const emailSintetico = `historico-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@sin-email.local`;
+        const passwordSintetico = await bcrypt.hash(`${Date.now()}-${Math.random()}`, 10);
+
+        const result = await pool.query(
+            `INSERT INTO usuarios
+                (nombre, email, password, activo, rol,
+                 activo_torneo_nacional, activo_libertadores, activo_sudamericana,
+                 activo_mundial, activo_copa_gino_perez)
+             VALUES ($1, $2, $3, false, 'usuario', false, false, false, false, false)
+             RETURNING id, nombre`,
+            [nombre.trim(), emailSintetico, passwordSintetico]
+        );
+
+        res.status(201).json({ usuario: result.rows[0] });
+    } catch (err) {
+        console.error("Error al crear usuario histórico:", err);
+        res.status(500).json({ error: "Error al crear usuario histórico" });
+    }
+});
+
 // 📌 Registro
 router.post("/register", async (req, res) => {
     const { nombre, email, password } = req.body;
