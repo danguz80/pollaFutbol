@@ -18,6 +18,7 @@ const COLOR_ROW_BORDER = '#dddddd';
 const COLOR_HEADER_BG = '#f0f0f0';
 const COLOR_VERGUENZA_BG = '#999999';
 const COLOR_VERGUENZA_TEXT = '#ffffff';
+const COLOR_ACUMULADO_BG = '#f8d3d3';
 
 const MARGIN = 36;
 const PAD_X = 4;
@@ -41,9 +42,13 @@ const PAD_Y = 3;
  *   totalJornadasGanadas: Array<{nombre:string, total:number}>,
  *   rankingAcumulado: Array<{posicion:number, nombre:string, puntos:number}>
  * }
- * FilaTesoreria = { usuario, competencia, montosTexto, montoTotal, montoTotalGeneral, finDeGrupo }
- * montosTexto ya incluye, como última línea, el total de esa fila
- * ("Total: $X"), para no necesitar una columna de Total aparte.
+ * FilaTesoreria es una de dos formas, distinguidas por `tipo`:
+ *   { tipo: 'detalle', usuario, competencia, montosTexto, montoTotal }
+ *   { tipo: 'totalGeneral', usuario, montoTotalGeneral }
+ * Una fila 'detalle' es un usuario+competencia con su listado de montos
+ * (jornadas/acumulado) y el total de esa competencia en su propia columna.
+ * Al cierre de cada grupo de usuario viene una fila 'totalGeneral' con la
+ * suma de todas sus competencias, para no repetir ese total en cada fila.
  * @returns {Promise<Buffer>}
  */
 export function generarPdfResumenAnioBuffer(datos) {
@@ -103,9 +108,13 @@ export function generarPdfResumenAnioBuffer(datos) {
               { h: '3°', f: 0.30 }
             ],
             comp.topPorJornada.map(j => {
+              // Empates comparten posición (RANK): puede haber más de un
+              // nombre en una misma celda de posición.
               const celda = (pos) => {
-                const f = j.filas.find(x => x.posicion === pos);
-                return f ? `${f.nombre} (${f.puntos})` : '-';
+                const empatados = j.filas.filter(x => x.posicion === pos);
+                return empatados.length > 0
+                  ? empatados.map(f => `${f.nombre} (${f.puntos})`).join(', ')
+                  : '-';
               };
               return { cells: [String(j.jornada), celda(1), celda(2), celda(3)] };
             })
@@ -214,18 +223,18 @@ export function generarPdfResumenAnioBuffer(datos) {
           [
             { h: 'Usuario', f: 0.20 },
             { h: 'Competencia', f: 0.18 },
-            { h: 'Montos', f: 0.44 },
-            { h: 'Total General', f: 0.18, align: 'center' }
+            { h: 'Montos', f: 0.44, resaltarLinea: (linea) => linea.startsWith('Acumulado') },
+            { h: 'Total', f: 0.18, align: 'center' }
           ],
-          tesoreria.map(t => ({
-            cells: [
-              t.usuario,
-              t.competencia,
-              t.montosTexto,
-              `$${t.montoTotalGeneral.toLocaleString('es-CL')}`
-            ],
-            bordeGrueso: t.finDeGrupo
-          }))
+          tesoreria.map(t => t.tipo === 'totalGeneral'
+            ? {
+              cells: [t.usuario, 'TOTAL GENERAL', '', `$${t.montoTotalGeneral.toLocaleString('es-CL')}`],
+              negrita: true,
+              bordeGrueso: true
+            }
+            : {
+              cells: [t.usuario, t.competencia, t.montosTexto, `$${t.montoTotal.toLocaleString('es-CL')}`]
+            })
         );
       }
 
@@ -317,15 +326,33 @@ function dibujarTabla(doc, pageWidth, columnas, filas) {
       doc.rect(MARGIN, yRow, pageWidth, rowH).fill(COLOR_HEADER_BG);
     }
 
+    const fuente = fila.negrita ? 'Helvetica-Bold' : 'Helvetica';
     cells.forEach((texto, i) => {
       const color = fila.destacadaGris
         ? COLOR_VERGUENZA_TEXT
         : (fila.colorColumna && fila.colorColumna[i]) || COLOR_TEXT;
-      doc.font('Helvetica').fontSize(8.5).fillColor(color)
-        .text(String(texto ?? ''), xs[i] + PAD_X, yRow + PAD_Y, {
-          width: anchos[i] - PAD_X * 2,
-          align: columnas[i].align || 'left'
+      const str = String(texto ?? '');
+      const anchoCelda = anchos[i] - PAD_X * 2;
+
+      if (columnas[i].resaltarLinea && str.includes('\n')) {
+        // Texto multilínea con posible fondo de color en líneas puntuales
+        // (p.ej. "Acumulado Final"): se dibuja línea por línea en vez de en
+        // un solo doc.text(), para poder pintar el rectángulo de fondo de
+        // cada línea resaltada antes de escribir su texto encima.
+        let yLinea = yRow + PAD_Y;
+        str.split('\n').forEach((linea) => {
+          const alturaLinea = doc.heightOfString(linea, { width: anchoCelda });
+          if (columnas[i].resaltarLinea(linea)) {
+            doc.rect(xs[i], yLinea, anchos[i], alturaLinea).fill(COLOR_ACUMULADO_BG);
+          }
+          doc.font(fuente).fontSize(8.5).fillColor(color)
+            .text(linea, xs[i] + PAD_X, yLinea, { width: anchoCelda, align: columnas[i].align || 'left' });
+          yLinea += alturaLinea;
         });
+      } else {
+        doc.font(fuente).fontSize(8.5).fillColor(color)
+          .text(str, xs[i] + PAD_X, yRow + PAD_Y, { width: anchoCelda, align: columnas[i].align || 'left' });
+      }
     });
 
     doc.y = yRow + rowH;
