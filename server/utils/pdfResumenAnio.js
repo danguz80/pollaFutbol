@@ -110,29 +110,6 @@ export function generarPdfResumenAnioBuffer(datos) {
         doc.moveDown(0.5);
         dibujarBandaTitulo(doc, pageWidth, comp.nombre.toUpperCase());
 
-        if (comp.topPorJornada && comp.topPorJornada.length > 0) {
-          dibujarSubtitulo(doc, pageWidth, 'TOP 3 POR JORNADA');
-          dibujarTabla(doc, pageWidth,
-            [
-              { h: 'Jornada', f: 0.12, align: 'center' },
-              { h: '1°', f: 0.29 },
-              { h: '2°', f: 0.29 },
-              { h: '3°', f: 0.30 }
-            ],
-            comp.topPorJornada.map(j => {
-              // Empates comparten posición (RANK): puede haber más de un
-              // nombre en una misma celda de posición.
-              const celda = (pos) => {
-                const empatados = j.filas.filter(x => x.posicion === pos);
-                return empatados.length > 0
-                  ? empatados.map(f => `${f.nombre} (${f.puntos})`).join(', ')
-                  : '-';
-              };
-              return { cells: [String(j.jornada), celda(1), celda(2), celda(3)] };
-            })
-          );
-        }
-
         if (comp.ganadoresPorJornada && comp.ganadoresPorJornada.length > 0) {
           dibujarSubtitulo(doc, pageWidth, 'GANADORES POR JORNADA');
           dibujarTabla(doc, pageWidth,
@@ -183,7 +160,7 @@ export function generarPdfResumenAnioBuffer(datos) {
         dibujarSubtitulo(doc, pageWidth, 'SIN NINGÚN TÍTULO (jornada ni acumulado, en ninguna competencia)');
         dibujarTabla(doc, pageWidth,
           [{ h: 'Jugador', f: 1 }],
-          vergonzosa.sinTitulo.map(v => ({ cells: [v.nombre] }))
+          vergonzosa.sinTitulo.map(v => ({ cells: [v.nombre], destacadaGris: true }))
         );
       } else {
         dibujarSubtitulo(doc, pageWidth, 'SIN NINGÚN TÍTULO (jornada ni acumulado, en ninguna competencia)');
