@@ -108,6 +108,13 @@ export default function RankingUnificadoHistorico() {
   const [anioForm, setAnioForm] = useState(2025);
   const [competenciaForm, setCompetenciaForm] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const [creandoIdx, setCreandoIdx] = useState(null);
+
+  // Filtro de año de la tabla principal: "todos" = una sola fila por
+  // jugador con el total/promedio de TODO (sin desglosar por competencia),
+  // un año puntual = el detalle de ese año (columna por competencia jugada
+  // esa temporada).
+  const [anioFiltro, setAnioFiltro] = useState('todos');
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -172,6 +179,37 @@ export default function RankingUnificadoHistorico() {
     setFilasForm(prev => prev.map((f, i) => i === idx ? { ...f, [campo]: valor } : f));
   };
 
+  // Crea un usuario "histórico" (solo nombre, sin email/contraseña reales,
+  // sin quedar adherido a ninguna competencia) para una fila que no matcheó
+  // con nadie de la lista, y lo asigna automáticamente a esa fila.
+  const crearUsuarioParaFila = async (idx) => {
+    const fila = filasForm[idx];
+    if (!confirm(`¿Crear un usuario nuevo llamado "${fila.nombreOriginal}"? Quedará sin email/contraseña real y sin estar adherido a ninguna competencia -- solo para poder asignarle este puntaje histórico.`)) return;
+
+    try {
+      setCreandoIdx(idx);
+      const token = localStorage.getItem('token');
+      const res = await fetch(buildApiUrl('/api/usuarios/crear-historico'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ nombre: fila.nombreOriginal })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setUsuarios(prev => [...prev, data.usuario].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')));
+        actualizarFila(idx, 'usuario_id', data.usuario.id);
+      } else {
+        const error = await res.json();
+        alert(`❌ Error: ${error.error}`);
+      }
+    } catch (err) {
+      console.error('Error creando usuario histórico:', err);
+      alert('Error creando usuario histórico');
+    } finally {
+      setCreandoIdx(null);
+    }
+  };
+
   const guardarCarga = async () => {
     const entradas = filasForm
       .filter(f => f.usuario_id)
@@ -211,15 +249,60 @@ export default function RankingUnificadoHistorico() {
     }
   };
 
+  const aniosDisponibles = useMemo(() => {
+    const set = new Set(datos.columnas.map(c => c.anio));
+    return Array.from(set).sort((a, b) => a - b);
+  }, [datos.columnas]);
+
+  // "todos" = columnas ocultas, una sola fila por jugador con el total y
+  // promedio de TODO combinado. Un año puntual = solo las columnas
+  // (competencias) jugadas ESE año, con el total/promedio recalculado para
+  // ese año nada más.
+  const columnasFiltradas = useMemo(() => {
+    if (anioFiltro === 'todos') return [];
+    const anioNum = parseInt(anioFiltro, 10);
+    return datos.columnas.filter(c => c.anio === anioNum);
+  }, [datos.columnas, anioFiltro]);
+
+  const jugadoresCalculados = useMemo(() => {
+    if (anioFiltro === 'todos') {
+      return datos.jugadores.map(j => ({
+        ...j,
+        totalMostrado: j.puntos_totales,
+        promedioMostrado: j.promedio,
+        jugoEsteFiltro: j.competencias_jugadas > 0
+      }));
+    }
+    const keysFiltradas = columnasFiltradas.map(c => `${c.anio}|${c.competencia}`);
+    return datos.jugadores
+      .map(j => {
+        let total = 0;
+        let count = 0;
+        keysFiltradas.forEach(k => {
+          if (j.puntos[k] !== undefined) {
+            total += j.puntos[k];
+            count += 1;
+          }
+        });
+        return {
+          ...j,
+          totalMostrado: total,
+          promedioMostrado: count > 0 ? Math.round((total / count) * 100) / 100 : 0,
+          jugoEsteFiltro: count > 0
+        };
+      })
+      .filter(j => j.jugoEsteFiltro);
+  }, [datos.jugadores, anioFiltro, columnasFiltradas]);
+
   const jugadoresOrdenados = useMemo(() => {
-    const copia = [...datos.jugadores];
+    const copia = [...jugadoresCalculados];
     if (modo === 'promedio') {
-      copia.sort((a, b) => b.promedio - a.promedio || b.puntos_totales - a.puntos_totales || a.nombre.localeCompare(b.nombre, 'es'));
+      copia.sort((a, b) => b.promedioMostrado - a.promedioMostrado || b.totalMostrado - a.totalMostrado || a.nombre.localeCompare(b.nombre, 'es'));
     } else {
-      copia.sort((a, b) => b.puntos_totales - a.puntos_totales || a.nombre.localeCompare(b.nombre, 'es'));
+      copia.sort((a, b) => b.totalMostrado - a.totalMostrado || a.nombre.localeCompare(b.nombre, 'es'));
     }
     return copia;
-  }, [datos.jugadores, modo]);
+  }, [jugadoresCalculados, modo]);
 
   if (loading) return <div className="loading">Cargando ranking unificado histórico...</div>;
 
@@ -279,16 +362,29 @@ export default function RankingUnificadoHistorico() {
                         <tr key={idx} className={!fila.usuario_id ? 'table-warning' : ''}>
                           <td>{fila.nombreOriginal}</td>
                           <td>
-                            <select
-                              className="form-select form-select-sm"
-                              value={fila.usuario_id}
-                              onChange={(e) => actualizarFila(idx, 'usuario_id', e.target.value)}
-                            >
-                              <option value="">-- Sin asignar (se omite) --</option>
-                              {usuarios.map(u => (
-                                <option key={u.id} value={u.id}>{u.nombre}</option>
-                              ))}
-                            </select>
+                            <div className="d-flex gap-1">
+                              <select
+                                className="form-select form-select-sm"
+                                value={fila.usuario_id}
+                                onChange={(e) => actualizarFila(idx, 'usuario_id', e.target.value)}
+                              >
+                                <option value="">-- Sin asignar (se omite) --</option>
+                                {usuarios.map(u => (
+                                  <option key={u.id} value={u.id}>{u.nombre}</option>
+                                ))}
+                              </select>
+                              {!fila.usuario_id && (
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-outline-dark text-nowrap"
+                                  onClick={() => crearUsuarioParaFila(idx)}
+                                  disabled={creandoIdx === idx}
+                                  title={`Crear usuario nuevo "${fila.nombreOriginal}"`}
+                                >
+                                  {creandoIdx === idx ? '...' : `➕ Crear "${fila.nombreOriginal}"`}
+                                </button>
+                              )}
+                            </div>
                           </td>
                           <td style={{ width: 100 }}>
                             <input
@@ -312,7 +408,7 @@ export default function RankingUnificadoHistorico() {
         </div>
       )}
 
-      <div className="d-flex justify-content-center mb-4">
+      <div className="d-flex flex-wrap justify-content-center align-items-center gap-3 mb-4">
         <div className="btn-group" role="group">
           <button type="button" className={`btn ${modo === 'total' ? 'btn-primary' : 'btn-outline-primary'}`} onClick={() => setModo('total')}>
             Por Puntaje Total
@@ -321,6 +417,16 @@ export default function RankingUnificadoHistorico() {
             Por Promedio
           </button>
         </div>
+
+        <label className="d-flex align-items-center gap-2 mb-0">
+          📅 Año:
+          <select className="form-select" style={{ width: 'auto' }} value={anioFiltro} onChange={(e) => setAnioFiltro(e.target.value)}>
+            <option value="todos">Todos los años (total combinado)</option>
+            {aniosDisponibles.map(anio => (
+              <option key={anio} value={anio}>{anio} (detalle)</option>
+            ))}
+          </select>
+        </label>
       </div>
 
       {modo === 'promedio' && (
@@ -331,6 +437,8 @@ export default function RankingUnificadoHistorico() {
 
       {datos.jugadores.length === 0 ? (
         <div className="alert alert-info text-center">Todavía no hay datos cargados para el ranking unificado histórico.</div>
+      ) : jugadoresOrdenados.length === 0 ? (
+        <div className="alert alert-info text-center">Nadie tiene puntaje cargado para ese año.</div>
       ) : (
         <div className="table-responsive">
           <table className="table table-hover table-bordered align-middle">
@@ -338,9 +446,9 @@ export default function RankingUnificadoHistorico() {
               <tr>
                 <th className="text-center" style={{ width: 60 }}>#</th>
                 <th>Jugador</th>
-                {datos.columnas.map(c => (
+                {columnasFiltradas.map(c => (
                   <th key={`${c.anio}|${c.competencia}`} className="text-center small">
-                    {c.competencia}<br />{c.anio}
+                    {c.competencia}
                   </th>
                 ))}
                 <th className={`text-center ${modo === 'total' ? 'bg-primary' : ''}`}>Total</th>
@@ -360,7 +468,7 @@ export default function RankingUnificadoHistorico() {
                         <span className="fw-bold">{j.nombre}</span>
                       </div>
                     </td>
-                    {datos.columnas.map(c => {
+                    {columnasFiltradas.map(c => {
                       const key = `${c.anio}|${c.competencia}`;
                       const pts = j.puntos[key];
                       return (
@@ -370,10 +478,10 @@ export default function RankingUnificadoHistorico() {
                       );
                     })}
                     <td className="text-center">
-                      <span className={`badge fs-6 ${modo === 'total' ? 'bg-primary' : 'bg-secondary'}`}>{j.puntos_totales} pts</span>
+                      <span className={`badge fs-6 ${modo === 'total' ? 'bg-primary' : 'bg-secondary'}`}>{j.totalMostrado} pts</span>
                     </td>
                     <td className="text-center">
-                      <span className={`badge fs-6 ${modo === 'promedio' ? 'bg-primary' : 'bg-secondary'}`}>{j.promedio.toFixed(2)}</span>
+                      <span className={`badge fs-6 ${modo === 'promedio' ? 'bg-primary' : 'bg-secondary'}`}>{j.promedioMostrado.toFixed(2)}</span>
                     </td>
                   </tr>
                 );
