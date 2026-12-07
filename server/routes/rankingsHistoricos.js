@@ -588,4 +588,244 @@ router.post("/actualizar", verifyToken, authorizeRoles("admin"), async (req, res
   }
 });
 
+// ============================================
+// RANKING UNIFICADO HISTÓRICO
+// ============================================
+// A diferencia de rankings_historicos (que solo guarda podios y ganadores de
+// jornada, usado por el "Cuadro de Honor"), esta tabla guarda el PUNTAJE
+// TOTAL de cada jugador en una competencia de una temporada ya cerrada (el
+// dato granular -- pronósticos partido por partido -- ya no existe: se borra
+// al respaldar/resetear cada temporada). Se carga a mano desde el admin con
+// el detalle final que ya quedó documentado antes del reseteo.
+async function asegurarTablaTotales(pool) {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS rankings_historicos_totales (
+      id SERIAL PRIMARY KEY,
+      anio INTEGER NOT NULL,
+      competencia TEXT NOT NULL,
+      usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+      puntos INTEGER NOT NULL DEFAULT 0,
+      creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(anio, competencia, usuario_id)
+    )
+  `);
+}
+
+// GET - Listar los puntajes totales históricos cargados (para el admin)
+router.get("/totales", verifyToken, authorizeRoles("admin"), async (req, res) => {
+  try {
+    await asegurarTablaTotales(pool);
+    const result = await pool.query(`
+      SELECT rht.id, rht.anio, rht.competencia, rht.usuario_id, rht.puntos,
+             u.nombre as usuario_nombre, u.foto_perfil
+      FROM rankings_historicos_totales rht
+      JOIN usuarios u ON rht.usuario_id = u.id
+      ORDER BY rht.anio DESC, rht.competencia, rht.puntos DESC
+    `);
+    res.json(result.rows);
+  } catch (err) {
+    console.error("Error al obtener totales históricos:", err);
+    res.status(500).json({ error: "Error al obtener totales históricos" });
+  }
+});
+
+// POST - Cargar/reemplazar el puntaje total de una competencia de una
+// temporada ya cerrada. Reemplaza TODA la competencia+año de una vez (borra
+// lo que hubiera antes) para que una carga pueda corregirse reenviándola
+// completa, sin dejar residuos de una carga anterior.
+router.post("/totales", verifyToken, authorizeRoles("admin"), async (req, res) => {
+  const { anio, competencia, entradas } = req.body;
+
+  if (!anio || !competencia || !Array.isArray(entradas) || entradas.length === 0) {
+    return res.status(400).json({ error: "Se requiere anio, competencia y un array de entradas [{usuario_id, puntos}]" });
+  }
+
+  const client = await pool.connect();
+  try {
+    await asegurarTablaTotales(pool);
+    await client.query("BEGIN");
+
+    await client.query(
+      `DELETE FROM rankings_historicos_totales WHERE anio = $1 AND competencia = $2`,
+      [anio, competencia]
+    );
+
+    for (const entrada of entradas) {
+      if (!entrada.usuario_id || entrada.puntos === undefined || entrada.puntos === null) continue;
+      await client.query(
+        `INSERT INTO rankings_historicos_totales (anio, competencia, usuario_id, puntos)
+         VALUES ($1, $2, $3, $4)`,
+        [anio, competencia, entrada.usuario_id, entrada.puntos]
+      );
+    }
+
+    await client.query("COMMIT");
+    res.json({ mensaje: `Puntajes de ${competencia} ${anio} guardados (${entradas.length} jugadores)` });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error("Error al guardar totales históricos:", err);
+    res.status(500).json({ error: "Error al guardar totales históricos", details: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+// DELETE - Borrar toda una competencia+año de los totales históricos
+router.delete("/totales/:anio/:competencia", verifyToken, authorizeRoles("admin"), async (req, res) => {
+  try {
+    await asegurarTablaTotales(pool);
+    const { anio, competencia } = req.params;
+    const result = await pool.query(
+      `DELETE FROM rankings_historicos_totales WHERE anio = $1 AND competencia = $2`,
+      [anio, decodeURIComponent(competencia)]
+    );
+    res.json({ message: `Se eliminaron ${result.rowCount} registros de ${decodeURIComponent(competencia)} ${anio}` });
+  } catch (err) {
+    console.error("Error al eliminar totales históricos:", err);
+    res.status(500).json({ error: "Error al eliminar totales históricos" });
+  }
+});
+
+// GET - Ranking Unificado Histórico: combina los puntajes totales ya
+// cargados de temporadas cerradas (rankings_historicos_totales) con el
+// detalle EN VIVO de la temporada actual (misma fórmula, por competencia,
+// que /api/ranking-unificado/actual), excluyendo Copa Gino Pérez.
+router.get("/unificado-historico", async (req, res) => {
+  try {
+    await asegurarTablaTotales(pool);
+    const anioActual = new Date().getFullYear();
+
+    // 1) Puntajes de temporadas cerradas ya cargados a mano
+    const historicoResult = await pool.query(`
+      SELECT rht.anio, rht.competencia, rht.usuario_id, rht.puntos,
+             u.nombre as usuario_nombre, u.foto_perfil
+      FROM rankings_historicos_totales rht
+      JOIN usuarios u ON rht.usuario_id = u.id
+    `);
+
+    // 2) Detalle en vivo del año actual, por competencia (misma fórmula que
+    // GET /api/ranking-unificado/actual, desglosada en vez de sumada).
+    const actualResult = await pool.query(`
+      SELECT
+        u.id as usuario_id,
+        u.nombre as usuario_nombre,
+        u.foto_perfil,
+        u.activo_torneo_nacional,
+        u.activo_libertadores,
+        u.activo_sudamericana,
+        u.activo_mundial,
+        COALESCE(nacional.total, 0) as puntos_nacional,
+        COALESCE(libertadores.total, 0) as puntos_libertadores,
+        COALESCE(sudamericana.total, 0) as puntos_sudamericana,
+        COALESCE(mundial.total, 0) as puntos_mundial
+      FROM usuarios u
+      LEFT JOIN (
+        SELECT p.usuario_id, SUM(p.puntos) as total
+        FROM pronosticos p
+        GROUP BY p.usuario_id
+      ) nacional ON nacional.usuario_id = u.id
+      LEFT JOIN (
+        SELECT usuario_id, SUM(total) as total FROM (
+          SELECT lp.usuario_id, SUM(lp.puntos) as total
+          FROM libertadores_pronosticos lp
+          GROUP BY lp.usuario_id
+          UNION ALL
+          SELECT lpc.usuario_id, SUM(lpc.puntos) as total
+          FROM libertadores_puntos_clasificacion lpc
+          WHERE lpc.fase_clasificado NOT IN ('CAMPEON', 'SUBCAMPEON')
+          GROUP BY lpc.usuario_id
+          UNION ALL
+          SELECT usuario_id, COALESCE(puntos_campeon, 0) + COALESCE(puntos_subcampeon, 0) as total
+          FROM libertadores_predicciones_campeon
+        ) sub
+        GROUP BY usuario_id
+      ) libertadores ON libertadores.usuario_id = u.id
+      LEFT JOIN (
+        SELECT usuario_id, SUM(total) as total FROM (
+          SELECT sp.usuario_id, SUM(sp.puntos) as total
+          FROM sudamericana_pronosticos sp
+          GROUP BY sp.usuario_id
+          UNION ALL
+          SELECT spc.usuario_id, SUM(spc.puntos) as total
+          FROM sudamericana_puntos_clasificacion spc
+          GROUP BY spc.usuario_id
+        ) sub
+        GROUP BY usuario_id
+      ) sudamericana ON sudamericana.usuario_id = u.id
+      LEFT JOIN (
+        SELECT usuario_id, SUM(total) as total FROM (
+          SELECT mp.usuario_id, SUM(mp.puntos) as total
+          FROM mundial_pronosticos mp
+          GROUP BY mp.usuario_id
+          UNION ALL
+          SELECT mpc.usuario_id, SUM(mpc.puntos) as total
+          FROM mundial_puntos_clasificacion mpc
+          GROUP BY mpc.usuario_id
+          UNION ALL
+          SELECT usuario_id, COALESCE(puntos, 0) as total
+          FROM mundial_predicciones_campeon
+        ) sub
+        GROUP BY usuario_id
+      ) mundial ON mundial.usuario_id = u.id
+      WHERE u.rol != 'admin'
+    `);
+
+    // ---- Armar la estructura [columna por competencia+año] x [jugador] ----
+    const jugadoresPorId = {};
+    const columnasSet = new Map(); // key "anio|competencia" -> {anio, competencia}
+
+    const obtenerJugador = (id, nombre, foto) => {
+      if (!jugadoresPorId[id]) {
+        jugadoresPorId[id] = { usuario_id: id, nombre, foto_perfil: foto, puntos: {}, competencias_jugadas: 0 };
+      }
+      return jugadoresPorId[id];
+    };
+
+    historicoResult.rows.forEach(row => {
+      const key = `${row.anio}|${row.competencia}`;
+      columnasSet.set(key, { anio: row.anio, competencia: row.competencia });
+      const jugador = obtenerJugador(row.usuario_id, row.usuario_nombre, row.foto_perfil);
+      jugador.puntos[key] = (jugador.puntos[key] || 0) + Number(row.puntos || 0);
+      jugador.competencias_jugadas += 1;
+    });
+
+    const competenciasActuales = [
+      { nombre: 'Torneo Nacional', activo: 'activo_torneo_nacional', campo: 'puntos_nacional' },
+      { nombre: 'Copa Libertadores', activo: 'activo_libertadores', campo: 'puntos_libertadores' },
+      { nombre: 'Copa Sudamericana', activo: 'activo_sudamericana', campo: 'puntos_sudamericana' },
+      { nombre: 'Mundial', activo: 'activo_mundial', campo: 'puntos_mundial' }
+    ];
+
+    actualResult.rows.forEach(row => {
+      competenciasActuales.forEach(({ nombre, activo, campo }) => {
+        if (!row[activo]) return; // no participó esta temporada en esta competencia
+        const key = `${anioActual}|${nombre}`;
+        columnasSet.set(key, { anio: anioActual, competencia: nombre });
+        const jugador = obtenerJugador(row.usuario_id, row.usuario_nombre, row.foto_perfil);
+        jugador.puntos[key] = (jugador.puntos[key] || 0) + Number(row[campo] || 0);
+        jugador.competencias_jugadas += 1;
+      });
+    });
+
+    const columnas = Array.from(columnasSet.values())
+      .sort((a, b) => a.anio - b.anio || a.competencia.localeCompare(b.competencia, 'es'));
+
+    const jugadores = Object.values(jugadoresPorId).map(j => {
+      const puntos_totales = Object.values(j.puntos).reduce((sum, p) => sum + p, 0);
+      return {
+        ...j,
+        puntos_totales,
+        promedio: j.competencias_jugadas > 0
+          ? Math.round((puntos_totales / j.competencias_jugadas) * 100) / 100
+          : 0
+      };
+    });
+
+    res.json({ columnas, jugadores });
+  } catch (err) {
+    console.error("Error al obtener ranking unificado histórico:", err);
+    res.status(500).json({ error: "Error al obtener ranking unificado histórico", details: err.message });
+  }
+});
+
 export default router;
