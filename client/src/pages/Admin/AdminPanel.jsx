@@ -50,6 +50,7 @@ export default function AdminPanel() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [generandoResumen, setGenerandoResumen] = useState(false);
+  const [generandoDiagnostico, setGenerandoDiagnostico] = useState(false);
 
   // Obtener jornadas al montar
   useEffect(() => {
@@ -368,6 +369,36 @@ export default function AdminPanel() {
     }
   };
 
+  // Descargar el reporte de texto "Diagnóstico de Títulos": qué ganó (o no)
+  // cada usuario, categoría por categoría, para revisar casos puntuales.
+  const generarDiagnosticoTitulos = async () => {
+    const token = localStorage.getItem("token");
+    setGenerandoDiagnostico(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/resumen-anio/diagnostico`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || "Error al generar el diagnóstico");
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `DiagnosticoTitulos_${new Date().toISOString().split("T")[0]}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      alert(`❌ ${error.message || "Error al generar el diagnóstico de títulos"}`);
+      console.error(error);
+    } finally {
+      setGenerandoDiagnostico(false);
+    }
+  };
+
   // ===== FUNCIONES CUADRO FINAL =====
   
   const cargarDatosCuadroFinal = async () => {
@@ -673,6 +704,9 @@ export default function AdminPanel() {
       <div className="mb-3 d-flex gap-2 flex-wrap">
         <button onClick={generarResumenAnio} className="btn btn-dark" disabled={generandoResumen}>
           {generandoResumen ? "Generando..." : "📊 Resumen del Año"}
+        </button>
+        <button onClick={generarDiagnosticoTitulos} className="btn btn-outline-dark" disabled={generandoDiagnostico}>
+          {generandoDiagnostico ? "Generando..." : "🔍 Diagnóstico de Títulos"}
         </button>
       </div>
 
