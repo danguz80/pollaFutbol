@@ -41,7 +41,7 @@ const PAD_Y = 3;
  *   totalJornadasGanadas: Array<{nombre:string, total:number}>,
  *   rankingAcumulado: Array<{posicion:number, nombre:string, puntos:number}>
  * }
- * FilaTesoreria = { usuario, competencia, jornadaTexto, acumuladoTexto, montoTotal, porcentajeGanancia }
+ * FilaTesoreria = { usuario, competencia, jornadaTexto, acumuladoTexto, montoTotal, montoTotalGeneral, finDeGrupo }
  * @returns {Promise<Buffer>}
  */
 export function generarPdfResumenAnioBuffer(datos) {
@@ -189,7 +189,7 @@ export function generarPdfResumenAnioBuffer(datos) {
       // ---- Ranking Unificado Histórico ----
       asegurarEspacio(doc, 60);
       doc.moveDown(0.5);
-      dibujarBandaTitulo(doc, pageWidth, 'RANKING UNIFICADO HISTÓRICO (todos los años, sin Copa Gino Pérez)');
+      dibujarBandaTitulo(doc, pageWidth, 'RANKING UNIFICADO HISTÓRICO (todos los años)');
 
       dibujarSubtitulo(doc, pageWidth, 'POR PUNTOS');
       dibujarTabla(doc, pageWidth,
@@ -210,12 +210,12 @@ export function generarPdfResumenAnioBuffer(datos) {
         dibujarBandaTitulo(doc, pageWidth, 'MONTOS DE DINERO ENTREGADOS');
         dibujarTabla(doc, pageWidth,
           [
-            { h: 'Usuario', f: 0.18 },
+            { h: 'Usuario', f: 0.17 },
             { h: 'Competencia', f: 0.16 },
-            { h: 'Jornada(s)', f: 0.22 },
-            { h: 'Acumulado', f: 0.20 },
-            { h: 'Total', f: 0.12, align: 'center' },
-            { h: '% Ganancia', f: 0.12, align: 'center' }
+            { h: 'Jornada(s)', f: 0.23 },
+            { h: 'Acumulado', f: 0.21 },
+            { h: 'Total', f: 0.11, align: 'center' },
+            { h: 'Total General', f: 0.12, align: 'center' }
           ],
           tesoreria.map(t => ({
             cells: [
@@ -224,9 +224,9 @@ export function generarPdfResumenAnioBuffer(datos) {
               t.jornadaTexto || '-',
               t.acumuladoTexto || '-',
               `$${t.montoTotal.toLocaleString('es-CL')}`,
-              t.porcentajeGanancia === null ? 'N/A' : `${t.porcentajeGanancia >= 0 ? '+' : ''}${t.porcentajeGanancia}%`
+              `$${t.montoTotalGeneral.toLocaleString('es-CL')}`
             ],
-            colorColumna: { 5: t.porcentajeGanancia !== null && t.porcentajeGanancia >= 0 ? COLOR_POSITIVO : COLOR_MUTED }
+            bordeGrueso: t.finDeGrupo
           }))
         );
       }
@@ -332,7 +332,11 @@ function dibujarTabla(doc, pageWidth, columnas, filas) {
 
     doc.y = yRow + rowH;
     doc.x = MARGIN;
-    doc.moveTo(MARGIN, doc.y).lineTo(MARGIN + pageWidth, doc.y).lineWidth(0.5).strokeColor(COLOR_ROW_BORDER).stroke();
+    if (fila.bordeGrueso) {
+      doc.moveTo(MARGIN, doc.y).lineTo(MARGIN + pageWidth, doc.y).lineWidth(1.5).strokeColor(COLOR_TEXT).stroke();
+    } else {
+      doc.moveTo(MARGIN, doc.y).lineTo(MARGIN + pageWidth, doc.y).lineWidth(0.5).strokeColor(COLOR_ROW_BORDER).stroke();
+    }
   });
 
   doc.moveDown(0.4);
