@@ -452,7 +452,10 @@ async function obtenerTesoreria() {
     JOIN usuarios u ON u.id = g.usuario_id
     JOIN tesoreria_premios_entregados pe
       ON pe.usuario_id = g.usuario_id AND pe.torneo = g.torneo AND pe.tipo = g.tipo AND pe.referencia = g.referencia
-    WHERE pe.entregado = true
+    -- monto > 0: un "entregado" en $0 es un toggle accidental (el admin
+    -- marcó el premio como entregado antes de cargarle el monto real), no
+    -- un pago real -- no debe aparecer en el informe.
+    WHERE pe.entregado = true AND pe.monto > 0
     ORDER BY u.nombre, g.torneo, g.tipo, g.referencia
   `);
 
@@ -481,11 +484,12 @@ async function obtenerTesoreria() {
     else porUsuarioTorneo[key].acumulados.push(texto);
   });
 
+  // El total de la fila ya no va en su propia columna: se agrega como
+  // última línea del listado de montos ("debajo de todos los montos").
   const filas = Object.values(porUsuarioTorneo).map(v => ({
     usuario: v.usuario,
     competencia: nombreTorneo[v.torneo] || v.torneo,
-    jornadaTexto: v.jornadas.join(', '),
-    acumuladoTexto: v.acumulados.join(', '),
+    montosTexto: [...v.jornadas, ...v.acumulados, `Total: $${v.total.toLocaleString('es-CL')}`].join('\n'),
     montoTotal: v.total,
     montoTotalGeneral: totalPorUsuario[v.usuario]
   }));
