@@ -444,6 +444,32 @@ router.post("/actualizar", verifyToken, authorizeRoles("admin"), async (req, res
       `);
 
       if (tablaGanadoresExiste.rows[0].exists) {
+        // Limpieza única de datos ya guardados incorrectamente por el bug
+        // anterior (se insertaba el leaderboard completo de cada jornada --
+        // 10+ "ganadores" -- en vez de solo a quien realmente ganó). Borra
+        // cualquier fila de rankings_historicos (Mundial, estándar) que no
+        // corresponda a un usuario con posicion = 1 en esa jornada.
+        await pool.query(`
+          DELETE FROM rankings_historicos rh
+          WHERE rh.anio = $1::integer
+            AND rh.competencia = 'Mundial'
+            AND rh.tipo = 'estandar'
+            AND NOT EXISTS (
+              SELECT 1 FROM mundial_ganadores_jornada mgj
+              WHERE mgj.jornada_numero::text = rh.categoria
+                AND mgj.usuario_id = rh.usuario_id
+                AND mgj.posicion = 1
+            )
+        `, [temporada]);
+
+        // mundial_ganadores_jornada guarda el leaderboard COMPLETO de cada
+        // jornada (todos los participantes, con su propia columna
+        // `posicion` de 1..N) -- no solo a quienes ganaron. El resto del
+        // sistema ya filtra `posicion = 1` para obtener los ganadores
+        // reales (ver GET /api/mundial-ganadores-jornada/titulos); acá
+        // faltaba ese mismo filtro, por eso el histórico terminaba
+        // guardando a los 10+ participantes de cada jornada como si todos
+        // hubieran ganado.
         const ganadoresJornadasMundial = await pool.query(`
           SELECT
             $1::integer as anio,
@@ -456,7 +482,8 @@ router.post("/actualizar", verifyToken, authorizeRoles("admin"), async (req, res
             mgj.puntos as puntos
           FROM mundial_ganadores_jornada mgj
           JOIN usuarios u ON mgj.usuario_id = u.id
-          WHERE NOT EXISTS (
+          WHERE mgj.posicion = 1
+            AND NOT EXISTS (
             SELECT 1 FROM rankings_historicos rh
             WHERE rh.anio = $1::integer
               AND rh.competencia = 'Mundial'

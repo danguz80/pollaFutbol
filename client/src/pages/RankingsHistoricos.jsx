@@ -16,6 +16,14 @@ function RankingsHistoricos() {
   const [usuario, setUsuario] = useState(null);
   const [loading, setLoading] = useState(true);
   const [editMode, setEditMode] = useState(false);
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+
+  // Años disponibles en el selector: los años con datos cargados (2024-2027,
+  // los mismos que inicializa el estado `rankings`) más el año actual, por
+  // si todavía no hay ninguna temporada futura precargada.
+  const aniosDisponibles = Array.from(
+    new Set([2024, 2025, 2026, 2027, new Date().getFullYear()])
+  ).sort((a, b) => a - b);
 
   // Estados para formulario de edición
   const [formData, setFormData] = useState({
@@ -236,6 +244,21 @@ function RankingsHistoricos() {
     <div className="rankings-historicos">
       <h1>🏆 Rankings Históricos</h1>
 
+      <div className="selector-anio">
+        <label htmlFor="selector-anio-historico">
+          📅 Año a revisar:{' '}
+          <select
+            id="selector-anio-historico"
+            value={selectedYear}
+            onChange={(e) => setSelectedYear(parseInt(e.target.value))}
+          >
+            {aniosDisponibles.map(anio => (
+              <option key={anio} value={anio}>{anio}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+
       {/* Formulario de Edición (Solo Admin) */}
       {usuario?.rol === 'admin' && (
         <div className="admin-panel">
@@ -367,9 +390,10 @@ function RankingsHistoricos() {
       )}
 
       {/* Año 2024 */}
+      {selectedYear === 2024 && (
       <section className="anio-section">
         <h2>📅 Año 2024</h2>
-        
+
         {/* Cuadro de Honor Mayor 2024 */}
         <div className="cuadro-honor mayor">
           <h3>🏅 Cuadro de Honor Mayor</h3>
@@ -415,11 +439,13 @@ function RankingsHistoricos() {
           ))}
         </div>
       </section>
+      )}
 
       {/* Año 2025 */}
+      {selectedYear === 2025 && (
       <section className="anio-section">
         <h2>📅 Año 2025</h2>
-        
+
         {/* Cuadro de Honor Mayor 2025 */}
         <div className="cuadro-honor mayor">
           <h3>🏅 Cuadro de Honor Mayor</h3>
@@ -514,11 +540,13 @@ function RankingsHistoricos() {
           </div>
         </div>
       </section>
+      )}
 
       {/* Año 2026 */}
+      {selectedYear === 2026 && (
       <section className="anio-section">
         <h2>📅 Año 2026</h2>
-        
+
         {/* Cuadro de Honor Mayor 2026 */}
         <div className="cuadro-honor mayor">
           <h3>🏅 Cuadro de Honor Mayor</h3>
@@ -606,6 +634,102 @@ function RankingsHistoricos() {
           </div>
         </div>
       </section>
+      )}
+
+      {/* Cualquier otro año (2027 en adelante): mismo patrón genérico que
+          2026 -- mayor y estándar agrupados directamente desde
+          rankings[selectedYear], sin casos especiales como el de Torneo
+          Nacional 2025. */}
+      {![2024, 2025, 2026].includes(selectedYear) && (
+      <section className="anio-section">
+        <h2>📅 Año {selectedYear}</h2>
+
+        <div className="cuadro-honor mayor">
+          <h3>🏅 Cuadro de Honor Mayor</h3>
+          {Object.entries(agruparPorCompetencia(rankings[selectedYear]?.mayor || [])).map(([comp, items]) => (
+            <div key={comp} className="competencia-card">
+              <div className="competencia-header">
+                <h4>{comp}</h4>
+                {usuario?.rol === 'admin' && editMode && (
+                  <button
+                    className="btn-delete-competencia"
+                    onClick={() => eliminarCompetencia(selectedYear, comp, 'mayor')}
+                    title="Eliminar toda esta competencia"
+                  >
+                    🗑️
+                  </button>
+                )}
+              </div>
+              <div className="podio">
+                {[1, 2, 3].map(pos => {
+                  const ganador = items.find(i => i.posicion === pos);
+                  return (
+                    <div key={pos} className={`podio-item pos-${pos}`}>
+                      <div className="medalla">
+                        {pos === 1 ? '🥇' : pos === 2 ? '🥈' : '🥉'}
+                      </div>
+                      {ganador ? (
+                        <div className="podio-contenido">
+                          {ganador.foto_perfil && <img src={ganador.foto_perfil} alt={ganador.usuario_nombre} className="foto-perfil" />}
+                          <div className="nombre">{ganador.usuario_nombre}</div>
+                          <div className="puntos">{ganador.puntos ? `${ganador.puntos} pts` : '-'}</div>
+                          {usuario?.rol === 'admin' && editMode && (
+                            <button onClick={() => eliminarRanking(ganador.id)} className="btn-delete">🗑️</button>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="vacio">-</div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="cuadro-honor estandar">
+          <h3>⭐ Cuadro de Honor Estándar</h3>
+          <div className="competencias-jornadas">
+            {Object.entries(agruparPorCompetencia(rankings[selectedYear]?.estandar || []))
+              .map(([comp, items]) => (
+                <div key={comp} className="competencia-section">
+                  <div className="competencia-header">
+                    <h4>{comp}</h4>
+                    {usuario?.rol === 'admin' && editMode && (
+                      <button
+                        className="btn-delete-competencia"
+                        onClick={() => eliminarCompetencia(selectedYear, comp, 'estandar')}
+                        title="Eliminar toda esta competencia"
+                      >
+                        🗑️
+                      </button>
+                    )}
+                  </div>
+                  <div className="jornadas-grid">
+                    {Object.entries(agruparPorCategoria(items)).map(([cat, ganadores]) => (
+                      <div key={cat} className="jornada-card">
+                        <h5>{cat === 'General' ? 'General' : `Jornada ${cat}`}</h5>
+                        <div className="ganadores-list">
+                          {ganadores.map(g => (
+                            <div key={g.id} className="ganador-item">
+                              {g.foto_perfil && <img src={g.foto_perfil} alt={g.usuario_nombre} />}
+                              <span>{g.usuario_nombre}</span>
+                              {usuario?.rol === 'admin' && editMode && (
+                                <button onClick={() => eliminarRanking(g.id)} className="btn-delete-small">🗑️</button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+          </div>
+        </div>
+      </section>
+      )}
     </div>
   );
 }
