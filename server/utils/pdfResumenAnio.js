@@ -395,10 +395,23 @@ function dibujarTabla(doc, pageWidth, columnas, filas) {
   doc.x = MARGIN;
 
   doc.font('Helvetica').fontSize(8.5);
-  filas.forEach((fila) => {
+  filas.forEach((fila, idx) => {
     if (fila.bandaUsuario) {
       const rowH = 18;
-      asegurarEspacio(doc, rowH);
+      // No dejar el encabezado de usuario huérfano al pie de la página:
+      // como dibujarTabla no parte una fila a mitad de página (cada fila es
+      // una unidad atómica), hay que exigir espacio para el banner MÁS el
+      // alto real completo de la fila que lo sigue -- si no, esa fila igual
+      // se iría entera a la página siguiente y el banner quedaría solo.
+      const siguiente = filas[idx + 1];
+      let alturaSiguiente = 0;
+      if (siguiente && !siguiente.bandaUsuario && siguiente.cells) {
+        doc.font('Helvetica').fontSize(8.5);
+        alturaSiguiente = Math.max(...siguiente.cells.map((texto, i) =>
+          doc.heightOfString(String(texto ?? ''), { width: anchos[i] - PAD_X * 2 }) + PAD_Y * 2
+        ), 14);
+      }
+      asegurarEspacio(doc, rowH + alturaSiguiente);
       const yRow = doc.y;
       doc.rect(MARGIN, yRow, pageWidth, rowH).fill('#000000');
       doc.font('Helvetica-Bold').fontSize(9).fillColor('#ffffff')
