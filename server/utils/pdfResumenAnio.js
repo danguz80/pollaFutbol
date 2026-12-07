@@ -41,7 +41,9 @@ const PAD_Y = 3;
  *   totalJornadasGanadas: Array<{nombre:string, total:number}>,
  *   rankingAcumulado: Array<{posicion:number, nombre:string, puntos:number}>
  * }
- * FilaTesoreria = { usuario, competencia, jornadaTexto, acumuladoTexto, montoTotal, montoTotalGeneral, finDeGrupo }
+ * FilaTesoreria = { usuario, competencia, montosTexto, montoTotal, montoTotalGeneral, finDeGrupo }
+ * montosTexto ya incluye, como última línea, el total de esa fila
+ * ("Total: $X"), para no necesitar una columna de Total aparte.
  * @returns {Promise<Buffer>}
  */
 export function generarPdfResumenAnioBuffer(datos) {
@@ -210,20 +212,16 @@ export function generarPdfResumenAnioBuffer(datos) {
         dibujarBandaTitulo(doc, pageWidth, 'MONTOS DE DINERO ENTREGADOS');
         dibujarTabla(doc, pageWidth,
           [
-            { h: 'Usuario', f: 0.17 },
-            { h: 'Competencia', f: 0.16 },
-            { h: 'Jornada(s)', f: 0.23 },
-            { h: 'Acumulado', f: 0.21 },
-            { h: 'Total', f: 0.11, align: 'center' },
-            { h: 'Total General', f: 0.12, align: 'center' }
+            { h: 'Usuario', f: 0.20 },
+            { h: 'Competencia', f: 0.18 },
+            { h: 'Montos', f: 0.44 },
+            { h: 'Total General', f: 0.18, align: 'center' }
           ],
           tesoreria.map(t => ({
             cells: [
               t.usuario,
               t.competencia,
-              t.jornadaTexto || '-',
-              t.acumuladoTexto || '-',
-              `$${t.montoTotal.toLocaleString('es-CL')}`,
+              t.montosTexto,
               `$${t.montoTotalGeneral.toLocaleString('es-CL')}`
             ],
             bordeGrueso: t.finDeGrupo
