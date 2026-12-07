@@ -211,6 +211,10 @@ router.get("/premios", ...soloAdminOTesorero, async (req, res) => {
       `);
     }
     if (existentes.has('ganadores_acumulado')) {
+      // Solo el Mundial reparte premio al 2° y 3° lugar del acumulado;
+      // Torneo Nacional (como Libertadores y Sudamericana, más abajo) solo
+      // premia al 1° -- no generar esas filas evita que la tabla muestre
+      // "sin configurar" para un premio que nunca va a existir.
       partes.push(`
         SELECT * FROM (
           SELECT
@@ -225,36 +229,6 @@ router.get("/premios", ...soloAdminOTesorero, async (req, res) => {
           ORDER BY ga.puntaje DESC
           LIMIT 1
         ) _tn1
-      `);
-      partes.push(`
-        SELECT * FROM (
-          SELECT
-            'torneo_nacional'  AS torneo,
-            'acumulado_2'      AS tipo,
-            'Acumulado Final'  AS referencia,
-            ga.usuario_id      AS usuario_id,
-            ga.puntaje         AS puntos,
-            ga.puntaje         AS posicion_raw,
-            NULL::int          AS posicion
-          FROM ganadores_acumulado ga
-          ORDER BY ga.puntaje DESC
-          LIMIT 1 OFFSET 1
-        ) _tn2
-      `);
-      partes.push(`
-        SELECT * FROM (
-          SELECT
-            'torneo_nacional'  AS torneo,
-            'acumulado_3'      AS tipo,
-            'Acumulado Final'  AS referencia,
-            ga.usuario_id      AS usuario_id,
-            ga.puntaje         AS puntos,
-            ga.puntaje         AS posicion_raw,
-            NULL::int          AS posicion
-          FROM ganadores_acumulado ga
-          ORDER BY ga.puntaje DESC
-          LIMIT 1 OFFSET 2
-        ) _tn3
       `);
     }
 
@@ -287,20 +261,6 @@ router.get("/premios", ...soloAdminOTesorero, async (req, res) => {
           ORDER BY lga.puntaje DESC LIMIT 1
         ) _lib1
       `);
-      partes.push(`
-        SELECT * FROM (
-          SELECT 'libertadores' AS torneo, 'acumulado_2' AS tipo, 'Acumulado Final' AS referencia,
-            lga.usuario_id, lga.puntaje AS puntos, lga.puntaje AS posicion_raw, NULL::int AS posicion
-          FROM libertadores_ganadores_acumulado lga ORDER BY lga.puntaje DESC LIMIT 1 OFFSET 1
-        ) _lib2
-      `);
-      partes.push(`
-        SELECT * FROM (
-          SELECT 'libertadores' AS torneo, 'acumulado_3' AS tipo, 'Acumulado Final' AS referencia,
-            lga.usuario_id, lga.puntaje AS puntos, lga.puntaje AS posicion_raw, NULL::int AS posicion
-          FROM libertadores_ganadores_acumulado lga ORDER BY lga.puntaje DESC LIMIT 1 OFFSET 2
-        ) _lib3
-      `);
     }
 
     // ── SUDAMERICANA ──────────────────────────────────────
@@ -324,20 +284,6 @@ router.get("/premios", ...soloAdminOTesorero, async (req, res) => {
             sga.usuario_id, sga.puntaje AS puntos, sga.puntaje AS posicion_raw, NULL::int AS posicion
           FROM sudamericana_ganadores_acumulado sga ORDER BY sga.puntaje DESC LIMIT 1
         ) _sud1
-      `);
-      partes.push(`
-        SELECT * FROM (
-          SELECT 'sudamericana' AS torneo, 'acumulado_2' AS tipo, 'Acumulado Final' AS referencia,
-            sga.usuario_id, sga.puntaje AS puntos, sga.puntaje AS posicion_raw, NULL::int AS posicion
-          FROM sudamericana_ganadores_acumulado sga ORDER BY sga.puntaje DESC LIMIT 1 OFFSET 1
-        ) _sud2
-      `);
-      partes.push(`
-        SELECT * FROM (
-          SELECT 'sudamericana' AS torneo, 'acumulado_3' AS tipo, 'Acumulado Final' AS referencia,
-            sga.usuario_id, sga.puntaje AS puntos, sga.puntaje AS posicion_raw, NULL::int AS posicion
-          FROM sudamericana_ganadores_acumulado sga ORDER BY sga.puntaje DESC LIMIT 1 OFFSET 2
-        ) _sud3
       `);
     }
 
