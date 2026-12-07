@@ -35,6 +35,7 @@ import SimuladorMundial from "./pages/SimuladorMundial";
 import ResumenJornadaMundial from "./pages/ResumenJornadaMundial";
 import RankingsHistoricos from "./pages/RankingsHistoricos";
 import RankingUnificado from "./pages/RankingUnificado";
+import RankingUnificadoHistorico from "./pages/RankingUnificadoHistorico";
 import RankingVergonzoso from "./pages/RankingVergonzoso";
 import CopaGinoPerez from "./pages/CopaGinoPerez";
 import PronosticoCopaGinoPerez from "./pages/PronosticoCopaGinoPerez";
@@ -229,6 +230,7 @@ export default function AppRouter() {
         <Route path="/mundial/simulador" element={<SimuladorMundial />} />
         <Route path="/mundial/resumen" element={<ResumenJornadaMundial />} />
         <Route path="/rankings-historicos" element={<RankingsHistoricos />} />
+        <Route path="/rankings-historicos/unificado" element={<RankingUnificadoHistorico />} />
         <Route path="/ranking-unificado" element={<RankingUnificado />} />
         <Route path="/ranking-vergonzoso" element={<RankingVergonzoso />} />
         <Route path="/copa-gino-perez" element={<CopaGinoPerez />} />

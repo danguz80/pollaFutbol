@@ -259,6 +259,12 @@ function RankingsHistoricos() {
         </label>
       </div>
 
+      <div className="text-center mb-4">
+        <button className="btn btn-outline-dark" onClick={() => navigate('/rankings-historicos/unificado')}>
+          🏆🕰️ Ver Ranking Unificado Histórico
+        </button>
+      </div>
+
       {/* Formulario de Edición (Solo Admin) */}
       {usuario?.rol === 'admin' && (
         <div className="admin-panel">
