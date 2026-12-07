@@ -47,14 +47,17 @@ const PAD_Y = 3;
  * faseGrupos solo viene presente en la competencia "Mundial de Fútbol"
  * (premio de Fase de Grupos: jornadas 1-3 + clasificación 16vos, aparte del
  * acumulado final de todo el torneo).
- * FilaTesoreria es una de dos formas, distinguidas por `tipo`:
+ * FilaTesoreria se distingue por `tipo`:
+ *   { tipo: 'usuario', usuario }
  *   { tipo: 'detalle', usuario, competencia, montosTexto, montoTotal }
  *   { tipo: 'totalGeneral', usuario, montoTotalGeneral }
- * Una fila 'detalle' es un usuario+competencia con su listado de montos
- * (jornadas/acumulado) y el total de esa competencia en su propia columna.
- * Al cierre de cada grupo de usuario viene una fila 'totalGeneral' con la
- * suma de todas sus competencias, para no repetir ese total en cada fila.
- * Al final de toda la tabla viene una fila { tipo: 'sumaTotalPremios',
+ * Cada grupo de usuario abre con una fila 'usuario' (se dibuja como banda
+ * negra de ancho completo con su nombre, sin columna "Usuario" repetida por
+ * fila). Una fila 'detalle' es un usuario+competencia con su listado de
+ * montos (jornadas/acumulado) y el total de esa competencia en su propia
+ * columna. Al cierre de cada grupo de usuario viene una fila 'totalGeneral'
+ * con la suma de todas sus competencias, para no repetir ese total en cada
+ * fila. Al final de toda la tabla viene una fila { tipo: 'sumaTotalPremios',
  * montoTotal } con la suma de todos los premios entregados, de todos los
  * usuarios y competencias.
  * @returns {Promise<Buffer>}
@@ -241,27 +244,29 @@ export function generarPdfResumenAnioBuffer(datos) {
         dibujarBandaTitulo(doc, pageWidth, 'MONTOS DE DINERO ENTREGADOS');
         dibujarTabla(doc, pageWidth,
           [
-            { h: 'Usuario', f: 0.20 },
-            { h: 'Competencia', f: 0.18 },
-            { h: 'Montos', f: 0.44, resaltarLinea: (linea) => linea.startsWith('Acumulado') },
-            { h: 'Total', f: 0.18, align: 'center' }
+            { h: 'Competencia', f: 0.26 },
+            { h: 'Montos', f: 0.54, resaltarLinea: (linea) => linea.includes('Ranking Acumulado') },
+            { h: 'Total', f: 0.20, align: 'center' }
           ],
           tesoreria.map(t => {
+            if (t.tipo === 'usuario') {
+              return { bandaUsuario: true, nombre: t.usuario };
+            }
             if (t.tipo === 'totalGeneral') {
               return {
-                cells: [t.usuario, 'TOTAL GENERAL', '', `$${t.montoTotalGeneral.toLocaleString('es-CL')}`],
+                cells: ['TOTAL GENERAL', '', `$${t.montoTotalGeneral.toLocaleString('es-CL')}`],
                 negrita: true,
                 bordeGrueso: true
               };
             }
             if (t.tipo === 'sumaTotalPremios') {
               return {
-                cells: ['', '', 'Suma Total de Premios', `$${t.montoTotal.toLocaleString('es-CL')}`],
+                cells: ['', 'Suma Total de Premios', `$${t.montoTotal.toLocaleString('es-CL')}`],
                 negrita: true,
                 bordeGrueso: true
               };
             }
-            return { cells: [t.usuario, t.competencia, t.montosTexto, `$${t.montoTotal.toLocaleString('es-CL')}`] };
+            return { cells: [t.competencia, t.montosTexto, `$${t.montoTotal.toLocaleString('es-CL')}`] };
           })
         );
       }
@@ -298,9 +303,14 @@ export function generarPdfResumenAnioBuffer(datos) {
         );
 
         doc.moveDown(0.3);
-        const signo = balance.diferencia > 0 ? '+' : (balance.diferencia < 0 ? '-' : '');
+        // Diferencias de un puñado de pesos son redondeo de repartir un
+        // premio entre ganadores empatados (p.ej. $100.000 / 3), no un
+        // desfase real -- se muestran como $0 para no generar falsas alarmas.
+        const UMBRAL_DIFERENCIA_INSIGNIFICANTE = 5;
+        const diferenciaMostrada = Math.abs(balance.diferencia) <= UMBRAL_DIFERENCIA_INSIGNIFICANTE ? 0 : balance.diferencia;
+        const signo = diferenciaMostrada > 0 ? '+' : (diferenciaMostrada < 0 ? '-' : '');
         doc.font('Helvetica-Bold').fontSize(10).fillColor(COLOR_TEXT)
-          .text(`Diferencia (Cuotas recibidas − Premios entregados): ${signo}$${Math.abs(balance.diferencia).toLocaleString('es-CL')}`, MARGIN, doc.y, { width: pageWidth });
+          .text(`Diferencia (Cuotas recibidas - Premios entregados): ${signo}$${Math.abs(diferenciaMostrada).toLocaleString('es-CL')}`, MARGIN, doc.y, { width: pageWidth });
         doc.moveDown(0.6);
       }
 
@@ -356,7 +366,9 @@ function dibujarSubtitulo(doc, pageWidth, texto, tamaño = 11) {
 /**
  * Tabla genérica de ancho de página completo (ver pdfFinal.js para la
  * versión original). Se agrega `destacadaGris` para las filas de "último
- * lugar" del Resumen del Año.
+ * lugar" del Resumen del Año, y `bandaUsuario` para una fila de ancho
+ * completo (fondo negro, texto blanco) que abre cada grupo de usuario en la
+ * tabla de tesorería, en vez de repetir su nombre en una columna.
  */
 function dibujarTabla(doc, pageWidth, columnas, filas) {
   const anchos = columnas.map(c => c.f * pageWidth);
@@ -366,17 +378,37 @@ function dibujarTabla(doc, pageWidth, columnas, filas) {
 
   asegurarEspacio(doc, 20);
   let y = doc.y;
-  const headerH = 17;
+  doc.font('Helvetica-Bold').fontSize(8.5);
+  // Alto dinámico: un encabezado largo (p.ej. "Total Premios Entregados" en
+  // una columna angosta) puede necesitar 2 líneas -- con un alto fijo de 17
+  // la segunda línea quedaba cortada por el borde de la banda.
+  const headerAlturas = columnas.map((c, i) =>
+    doc.heightOfString(c.h, { width: anchos[i] - PAD_X * 2 }) + PAD_Y * 2
+  );
+  const headerH = Math.max(...headerAlturas, 17);
   doc.rect(MARGIN, y, pageWidth, headerH).fill(COLOR_PRIMARY);
-  doc.font('Helvetica-Bold').fontSize(8.5).fillColor('#ffffff');
+  doc.fillColor('#ffffff');
   columnas.forEach((c, i) => {
-    doc.text(c.h, xs[i] + PAD_X, y + 4.5, { width: anchos[i] - PAD_X * 2, align: c.align || 'left', lineBreak: false });
+    doc.text(c.h, xs[i] + PAD_X, y + PAD_Y, { width: anchos[i] - PAD_X * 2, align: c.align || 'left' });
   });
   doc.y = y + headerH;
   doc.x = MARGIN;
 
   doc.font('Helvetica').fontSize(8.5);
   filas.forEach((fila) => {
+    if (fila.bandaUsuario) {
+      const rowH = 18;
+      asegurarEspacio(doc, rowH);
+      const yRow = doc.y;
+      doc.rect(MARGIN, yRow, pageWidth, rowH).fill('#000000');
+      doc.font('Helvetica-Bold').fontSize(9).fillColor('#ffffff')
+        .text(fila.nombre, MARGIN + PAD_X, yRow + 4, { width: pageWidth - PAD_X * 2 });
+      doc.y = yRow + rowH;
+      doc.x = MARGIN;
+      doc.moveTo(MARGIN, doc.y).lineTo(MARGIN + pageWidth, doc.y).lineWidth(0.5).strokeColor(COLOR_ROW_BORDER).stroke();
+      return;
+    }
+
     const cells = fila.cells;
     const alturas = cells.map((texto, i) =>
       doc.heightOfString(String(texto ?? ''), { width: anchos[i] - PAD_X * 2 }) + PAD_Y * 2
@@ -400,11 +432,13 @@ function dibujarTabla(doc, pageWidth, columnas, filas) {
       const str = String(texto ?? '');
       const anchoCelda = anchos[i] - PAD_X * 2;
 
-      if (columnas[i].resaltarLinea && str.includes('\n')) {
-        // Texto multilínea con posible fondo de color en líneas puntuales
-        // (p.ej. "Acumulado Final"): se dibuja línea por línea en vez de en
-        // un solo doc.text(), para poder pintar el rectángulo de fondo de
-        // cada línea resaltada antes de escribir su texto encima.
+      if (columnas[i].resaltarLinea) {
+        // Texto con posible fondo de color en líneas puntuales (p.ej.
+        // "Ganador Ranking Acumulado"): se dibuja línea por línea en vez de
+        // en un solo doc.text(), para poder pintar el rectángulo de fondo
+        // de cada línea resaltada antes de escribir su texto encima. Se usa
+        // este camino también para una celda de una sola línea (sin '\n'),
+        // para que esa línea también pueda resaltarse.
         let yLinea = yRow + PAD_Y;
         str.split('\n').forEach((linea) => {
           const alturaLinea = doc.heightOfString(linea, { width: anchoCelda });

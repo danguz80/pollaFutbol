@@ -241,25 +241,25 @@ async function obtenerPremiosEntregadosRaw() {
     `);
   }
   if (existentes.has('ganadores_acumulado')) {
-    partes.push(`SELECT 'torneo_nacional' AS torneo, 'acumulado_1' AS tipo, 'Acumulado Final' AS referencia, ga.usuario_id FROM (SELECT * FROM ganadores_acumulado ORDER BY puntaje DESC LIMIT 1) ga`);
-    partes.push(`SELECT 'torneo_nacional' AS torneo, 'acumulado_2' AS tipo, 'Acumulado Final' AS referencia, ga.usuario_id FROM (SELECT * FROM ganadores_acumulado ORDER BY puntaje DESC LIMIT 1 OFFSET 1) ga`);
-    partes.push(`SELECT 'torneo_nacional' AS torneo, 'acumulado_3' AS tipo, 'Acumulado Final' AS referencia, ga.usuario_id FROM (SELECT * FROM ganadores_acumulado ORDER BY puntaje DESC LIMIT 1 OFFSET 2) ga`);
+    partes.push(`SELECT 'torneo_nacional' AS torneo, 'acumulado_1' AS tipo, 'Ganador Ranking Acumulado' AS referencia, ga.usuario_id FROM (SELECT * FROM ganadores_acumulado ORDER BY puntaje DESC LIMIT 1) ga`);
+    partes.push(`SELECT 'torneo_nacional' AS torneo, 'acumulado_2' AS tipo, 'Top 2 Ranking Acumulado' AS referencia, ga.usuario_id FROM (SELECT * FROM ganadores_acumulado ORDER BY puntaje DESC LIMIT 1 OFFSET 1) ga`);
+    partes.push(`SELECT 'torneo_nacional' AS torneo, 'acumulado_3' AS tipo, 'Top 3 Ranking Acumulado' AS referencia, ga.usuario_id FROM (SELECT * FROM ganadores_acumulado ORDER BY puntaje DESC LIMIT 1 OFFSET 2) ga`);
   }
   if (existentes.has('libertadores_ganadores_jornada')) {
     partes.push(`SELECT 'libertadores' AS torneo, 'jornada' AS tipo, 'Jornada ' || lgj.jornada_numero AS referencia, lgj.usuario_id FROM libertadores_ganadores_jornada lgj`);
   }
   if (existentes.has('libertadores_ganadores_acumulado')) {
-    partes.push(`SELECT 'libertadores' AS torneo, 'acumulado_1' AS tipo, 'Acumulado Final' AS referencia, lga.usuario_id FROM (SELECT * FROM libertadores_ganadores_acumulado ORDER BY puntaje DESC LIMIT 1) lga`);
-    partes.push(`SELECT 'libertadores' AS torneo, 'acumulado_2' AS tipo, 'Acumulado Final' AS referencia, lga.usuario_id FROM (SELECT * FROM libertadores_ganadores_acumulado ORDER BY puntaje DESC LIMIT 1 OFFSET 1) lga`);
-    partes.push(`SELECT 'libertadores' AS torneo, 'acumulado_3' AS tipo, 'Acumulado Final' AS referencia, lga.usuario_id FROM (SELECT * FROM libertadores_ganadores_acumulado ORDER BY puntaje DESC LIMIT 1 OFFSET 2) lga`);
+    partes.push(`SELECT 'libertadores' AS torneo, 'acumulado_1' AS tipo, 'Ganador Ranking Acumulado' AS referencia, lga.usuario_id FROM (SELECT * FROM libertadores_ganadores_acumulado ORDER BY puntaje DESC LIMIT 1) lga`);
+    partes.push(`SELECT 'libertadores' AS torneo, 'acumulado_2' AS tipo, 'Top 2 Ranking Acumulado' AS referencia, lga.usuario_id FROM (SELECT * FROM libertadores_ganadores_acumulado ORDER BY puntaje DESC LIMIT 1 OFFSET 1) lga`);
+    partes.push(`SELECT 'libertadores' AS torneo, 'acumulado_3' AS tipo, 'Top 3 Ranking Acumulado' AS referencia, lga.usuario_id FROM (SELECT * FROM libertadores_ganadores_acumulado ORDER BY puntaje DESC LIMIT 1 OFFSET 2) lga`);
   }
   if (existentes.has('sudamericana_ganadores_jornada')) {
     partes.push(`SELECT 'sudamericana' AS torneo, 'jornada' AS tipo, 'Jornada ' || sgj.jornada_numero AS referencia, sgj.usuario_id FROM sudamericana_ganadores_jornada sgj`);
   }
   if (existentes.has('sudamericana_ganadores_acumulado')) {
-    partes.push(`SELECT 'sudamericana' AS torneo, 'acumulado_1' AS tipo, 'Acumulado Final' AS referencia, sga.usuario_id FROM (SELECT * FROM sudamericana_ganadores_acumulado ORDER BY puntaje DESC LIMIT 1) sga`);
-    partes.push(`SELECT 'sudamericana' AS torneo, 'acumulado_2' AS tipo, 'Acumulado Final' AS referencia, sga.usuario_id FROM (SELECT * FROM sudamericana_ganadores_acumulado ORDER BY puntaje DESC LIMIT 1 OFFSET 1) sga`);
-    partes.push(`SELECT 'sudamericana' AS torneo, 'acumulado_3' AS tipo, 'Acumulado Final' AS referencia, sga.usuario_id FROM (SELECT * FROM sudamericana_ganadores_acumulado ORDER BY puntaje DESC LIMIT 1 OFFSET 2) sga`);
+    partes.push(`SELECT 'sudamericana' AS torneo, 'acumulado_1' AS tipo, 'Ganador Ranking Acumulado' AS referencia, sga.usuario_id FROM (SELECT * FROM sudamericana_ganadores_acumulado ORDER BY puntaje DESC LIMIT 1) sga`);
+    partes.push(`SELECT 'sudamericana' AS torneo, 'acumulado_2' AS tipo, 'Top 2 Ranking Acumulado' AS referencia, sga.usuario_id FROM (SELECT * FROM sudamericana_ganadores_acumulado ORDER BY puntaje DESC LIMIT 1 OFFSET 1) sga`);
+    partes.push(`SELECT 'sudamericana' AS torneo, 'acumulado_3' AS tipo, 'Top 3 Ranking Acumulado' AS referencia, sga.usuario_id FROM (SELECT * FROM sudamericana_ganadores_acumulado ORDER BY puntaje DESC LIMIT 1 OFFSET 2) sga`);
   }
   if (existentes.has('mundial_ganadores_jornada')) {
     partes.push(`SELECT 'mundial' AS torneo, 'jornada' AS tipo, 'Jornada ' || mgj.jornada_numero AS referencia, mgj.usuario_id FROM mundial_ganadores_jornada mgj WHERE mgj.posicion = 1`);
@@ -268,7 +268,12 @@ async function obtenerPremiosEntregadosRaw() {
     partes.push(`
       SELECT 'mundial' AS torneo,
         CASE mga.posicion WHEN 1 THEN 'acumulado_1' WHEN 2 THEN 'acumulado_2' WHEN 3 THEN 'acumulado_3' ELSE 'acumulado_1' END AS tipo,
-        'Acumulado Final' AS referencia, mga.usuario_id
+        CASE mga.posicion
+          WHEN 1 THEN 'Ganador Ranking Acumulado'
+          WHEN 2 THEN 'Top 2 Ranking Acumulado'
+          WHEN 3 THEN 'Top 3 Ranking Acumulado'
+          ELSE 'Ganador Ranking Acumulado'
+        END AS referencia, mga.usuario_id
       FROM mundial_ganadores_acumulado mga
       WHERE mga.posicion IN (1,2,3) AND mga.definitivo = TRUE
     `);
@@ -297,11 +302,13 @@ async function obtenerPremiosEntregadosRaw() {
   return result.rows;
 }
 
-// Arma la tabla de "Montos de Dinero Entregados" (una fila por usuario +
-// competencia, más una fila-resumen de Total General al cierre del grupo de
-// cada usuario) y agrega al final una fila con la Suma Total de Premios
-// (todas las competencias, todos los usuarios) -- ese mismo total es el que
-// usa la tabla Balance para cuadrar contra las cuotas recibidas.
+// Arma la tabla de "Montos de Dinero Entregados": un encabezado de usuario
+// (banda negra con su nombre) abre cada grupo, seguido de una fila por
+// competencia de ese usuario y una fila-resumen de Total General al cierre
+// del grupo -- así el nombre no se repite en cada fila de competencia. Se
+// agrega al final una fila con la Suma Total de Premios (todas las
+// competencias, todos los usuarios) -- ese mismo total es el que usa la
+// tabla Balance para cuadrar contra las cuotas recibidas.
 function construirFilasTesoreria(rows) {
   // Una fila por usuario+torneo (se arma el detalle de jornadas/acumulados
   // de ESE torneo), pero el total general es por usuario, sumando TODOS
@@ -343,12 +350,14 @@ function construirFilasTesoreria(rows) {
     b.montoTotal - a.montoTotal
   );
 
-  // Intercala, al cierre de cada grupo de usuario, una fila-resumen con el
-  // Total General de ese jugador (suma de todas sus competencias).
+  // Abre cada grupo de usuario con un encabezado (banda negra con su
+  // nombre) y lo cierra con una fila-resumen con el Total General de ese
+  // jugador (suma de todas sus competencias).
   const filasConTotal = [];
   let i = 0;
   while (i < filas.length) {
     const usuario = filas[i].usuario;
+    filasConTotal.push({ tipo: 'usuario', usuario });
     while (i < filas.length && filas[i].usuario === usuario) {
       filasConTotal.push({ tipo: 'detalle', ...filas[i] });
       i++;
