@@ -2,7 +2,6 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Home from "./pages/Home";
 import Clasificacion from "./pages/Clasificacion";
 import Jornada from "./pages/Jornada";
-import CuadroFinal from "./pages/CuadroFinal";
 import GanadoresJornada from "./pages/GanadoresJornada";
 import AdminPanel from "./pages/Admin/AdminPanel";
 import ChileFixtures from "./pages/Admin/ChileFixtures";
@@ -46,7 +45,6 @@ import AdminCopaGinoPerezResultados from "./pages/Admin/AdminCopaGinoPerezResult
 import AdminTorneoNacional from "./pages/Admin/AdminTorneoNacional";
 import FixtureTorneoNacional from "./pages/Admin/FixtureTorneoNacional";
 import AdminTorneoResultados from "./pages/Admin/AdminTorneoResultados";
-import AdminCuadroFinal from "./pages/Admin/AdminCuadroFinal";
 import AdminLibertadoresGestion from "./pages/Admin/AdminLibertadoresGestion";
 import AdminLibertadoresResultados from "./pages/Admin/AdminLibertadoresResultados";
 import AdminSudamericana from "./pages/AdminSudamericana";
@@ -90,7 +88,6 @@ export default function AppRouter() {
         <Route path="/clasificacion" element={<Clasificacion />} />
         <Route path="/jornada/:id" element={<Jornada />} />
         <Route path="/resumen-jornada" element={<ResumenJornada />} />
-        <Route path="/cuadro-final" element={<CuadroFinal />} />
         <Route path="/ganadores-jornada" element={<GanadoresJornada />} />
 
         <Route path="/tesoreria" element={
@@ -187,11 +184,6 @@ export default function AppRouter() {
         <Route path="/admin/torneo-nacional/resultados" element={
           <RutaProtegidaAdmin>
             <AdminTorneoResultados />
-          </RutaProtegidaAdmin>
-        } />
-        <Route path="/admin/torneo-nacional/cuadro-final" element={
-          <RutaProtegidaAdmin>
-            <AdminCuadroFinal />
           </RutaProtegidaAdmin>
         } />
         <Route path="/admin/notificaciones" element={
