@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-  font-family: "Inter", system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-family: "Poppins", system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;
 
@@ -118,6 +118,35 @@
 .app-dark-shell hr {
   border-color: #0b0b0b;
   opacity: 0.2;
+}
+.app-dark-shell h1,
+.app-dark-shell h2,
+.app-dark-shell h3,
+.app-dark-shell h4 {
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  font-weight: 800;
+}
+/* Unify every button on a migrated page to the same high-contrast
+   "sticker" style, whatever Bootstrap contextual class it carries,
+   so buttons don't end up with mismatched shapes/borders. */
+.app-dark-shell .btn:not(.btn-link) {
+  border: 2px solid #0b0b0b !important;
+  border-radius: 1.25rem !important;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  box-shadow: 3px 3px 0 0 #0b0b0b;
+  transition: transform 0.05s ease, box-shadow 0.05s ease;
+}
+.app-dark-shell .btn:not(.btn-link):active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+.app-dark-shell .btn-link {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 
 a {

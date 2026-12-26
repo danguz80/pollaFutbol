@@ -4,6 +4,7 @@ const VARIANTS = {
   outline: "bg-white text-ink-950 hover:bg-ink-cream",
   danger: "bg-lose-500 hover:bg-lose-600 text-white",
   success: "bg-win-500 hover:bg-win-600 text-white",
+  sky: "bg-sky-500 hover:bg-blue-600 text-white",
   ghost: "bg-transparent text-ink-950 hover:bg-black/5 shadow-none border-transparent",
 };
 
@@ -24,7 +25,7 @@ export default function Button({
   return (
     <button
       disabled={disabled}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl2 font-extrabold border-2 border-ink-950 shadow-cardSm transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-50 disabled:cursor-not-allowed disabled:active:translate-x-0 disabled:active:translate-y-0 disabled:active:shadow-cardSm ${VARIANTS[variant] || VARIANTS.primary} ${SIZES[size] || SIZES.md} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-xl2 font-extrabold uppercase tracking-wide border-2 border-ink-950 shadow-cardSm transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-50 disabled:cursor-not-allowed disabled:active:translate-x-0 disabled:active:translate-y-0 disabled:active:shadow-cardSm ${VARIANTS[variant] || VARIANTS.primary} ${SIZES[size] || SIZES.md} ${className}`}
       {...props}
     >
       {children}

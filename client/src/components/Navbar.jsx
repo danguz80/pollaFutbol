@@ -4,9 +4,9 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import NotificacionesCampana from "./NotificacionesCampana";
 
 const navLinkClass = ({ isActive }) =>
-  `px-3 py-1.5 rounded-full text-sm font-extrabold border-2 transition-colors ${
+  `px-3 py-1.5 rounded-full text-sm font-extrabold uppercase tracking-wide border-2 transition-colors ${
     isActive
-      ? "bg-accent-500 border-ink-950 text-ink-950"
+      ? "bg-accent-500 border-ink-950 text-ink-950 shadow-cardSm"
       : "border-transparent text-ink-950 hover:bg-black/5"
   }`;
 
@@ -71,7 +71,7 @@ export default function NavigationBar() {
                 <span className="text-sm font-bold text-ink-950">👤 {usuario.nombre}</span>
                 <button
                   onClick={handleLogout}
-                  className="px-3 py-1.5 rounded-full text-sm font-extrabold border-2 border-ink-950 bg-white hover:bg-ink-cream text-ink-950 transition-colors"
+                  className="px-3 py-1.5 rounded-full text-sm font-extrabold uppercase tracking-wide border-2 border-ink-950 bg-white hover:bg-ink-cream text-ink-950 transition-colors shadow-cardSm"
                 >
                   Cerrar sesión
                 </button>
@@ -80,13 +80,13 @@ export default function NavigationBar() {
               <>
                 <Link
                   to="/login"
-                  className="px-3 py-1.5 rounded-full text-sm font-extrabold text-ink-950 hover:bg-black/5 transition-colors"
+                  className="px-3 py-1.5 rounded-full text-sm font-extrabold uppercase tracking-wide text-ink-950 hover:bg-black/5 transition-colors"
                 >
                   Iniciar sesión
                 </Link>
                 <Link
                   to="/register"
-                  className="px-4 py-1.5 rounded-full text-sm font-extrabold bg-ink-950 text-white border-2 border-ink-950 hover:bg-black transition-colors shadow-cardSm"
+                  className="px-4 py-1.5 rounded-full text-sm font-extrabold uppercase tracking-wide bg-ink-950 text-white border-2 border-ink-950 hover:bg-black transition-colors shadow-cardSm"
                 >
                   Registrarse
                 </Link>
@@ -143,7 +143,7 @@ export default function NavigationBar() {
                 <span className="px-3 py-1 text-sm font-bold text-ink-950/70">👤 {usuario.nombre}</span>
                 <button
                   onClick={handleLogout}
-                  className="text-left px-3 py-2 rounded-full text-sm font-extrabold border-2 border-ink-950 bg-white hover:bg-ink-cream text-ink-950 transition-colors"
+                  className="text-left px-3 py-2 rounded-full text-sm font-extrabold uppercase tracking-wide border-2 border-ink-950 bg-white hover:bg-ink-cream text-ink-950 transition-colors shadow-cardSm"
                 >
                   Cerrar sesión
                 </button>
@@ -156,7 +156,7 @@ export default function NavigationBar() {
                 <NavLink
                   to="/register"
                   onClick={cerrarMenu}
-                  className="px-3 py-2 rounded-full text-sm font-extrabold bg-ink-950 text-white border-2 border-ink-950 text-center"
+                  className="px-3 py-2 rounded-full text-sm font-extrabold uppercase tracking-wide bg-ink-950 text-white border-2 border-ink-950 text-center shadow-cardSm"
                 >
                   Registrarse
                 </NavLink>

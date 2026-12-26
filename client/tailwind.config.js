@@ -53,7 +53,7 @@ export default {
       },
       fontFamily: {
         sans: [
-          "Inter",
+          "Poppins",
           "system-ui",
           "Avenir",
           "Helvetica",
