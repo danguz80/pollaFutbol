@@ -6,8 +6,21 @@ import CuentaRegresivaSudamericana from "./CuentaRegresivaSudamericana";
 import CuentaRegresivaMundial from "./CuentaRegresivaMundial";
 import CuentaRegresivaCopaGinoPerez from "./CuentaRegresivaCopaGinoPerez";
 import HeroSection from "./HeroSection";
+import Button from "./ui/Button";
+import Card, { CardBody } from "./ui/Card";
+import Avatar from "./ui/Avatar";
+import Badge from "./ui/Badge";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
+
+const ACCESOS = [
+  { to: "/campeonato", label: "Campeonato Nacional", emoji: "🏆", variant: "primary" },
+  { to: "/libertadores", label: "Copa Libertadores 2026", emoji: "🔴", variant: "danger" },
+  { to: "/sudamericana", label: "Copa Sudamericana 2026", emoji: "🟢", variant: "success" },
+  { to: "/mundial", label: "Mundial 2026", emoji: "🌍", variant: "outline" },
+  { to: "/ranking-unificado", label: "Ranking Unificado", emoji: "🏅", variant: "gold" },
+  { to: "/ranking-vergonzoso", label: "Ranking de la Vergüenza", emoji: "🙈", variant: "outline" },
+];
 
 export default function Home() {
     const navigate = useNavigate();
@@ -37,10 +50,10 @@ export default function Home() {
 
     useEffect(() => {
         const currentUser = getUsuario();
-        
+
         if (currentUser) {
             const token = localStorage.getItem('token');
-            
+
             // Ranking Campeonato (Torneo Nacional)
             fetch(`${API_BASE_URL}/api/pronosticos/ranking/general`)
                 .then(res => res.json())
@@ -57,8 +70,8 @@ export default function Home() {
 
             // Ranking Libertadores
             fetch(`${API_BASE_URL}/api/libertadores-rankings/actual`, {
-                headers: { 
-                    'Authorization': `Bearer ${token}` 
+                headers: {
+                    'Authorization': `Bearer ${token}`
                 }
             })
                 .then(res => res.json())
@@ -68,8 +81,8 @@ export default function Home() {
                         // Mapear fotos de ranking libertadores (usa 'nombre' en lugar de 'nombre_usuario')
                         setFotoPerfilMap(prev => {
                             const map = { ...prev };
-                            data.ranking.forEach(u => { 
-                                map[u.nombre] = u.foto_perfil; 
+                            data.ranking.forEach(u => {
+                                map[u.nombre] = u.foto_perfil;
                             });
                             return map;
                         });
@@ -79,8 +92,8 @@ export default function Home() {
 
             // Ranking Sudamericana
             fetch(`${API_BASE_URL}/api/sudamericana-rankings/actual`, {
-                headers: { 
-                    'Authorization': `Bearer ${token}` 
+                headers: {
+                    'Authorization': `Bearer ${token}`
                 }
             })
                 .then(res => res.json())
@@ -90,8 +103,8 @@ export default function Home() {
                         // Mapear fotos de ranking sudamericana
                         setFotoPerfilMap(prev => {
                             const map = { ...prev };
-                            data.ranking.forEach(u => { 
-                                map[u.nombre] = u.foto_perfil; 
+                            data.ranking.forEach(u => {
+                                map[u.nombre] = u.foto_perfil;
                             });
                             return map;
                         });
@@ -101,8 +114,8 @@ export default function Home() {
 
             // Ranking Mundial
             fetch(`${API_BASE_URL}/api/mundial-rankings/actual`, {
-                headers: { 
-                    'Authorization': `Bearer ${token}` 
+                headers: {
+                    'Authorization': `Bearer ${token}`
                 }
             })
                 .then(res => res.json())
@@ -111,8 +124,8 @@ export default function Home() {
                         setRankingMundial(data.ranking);
                         setFotoPerfilMap(prev => {
                             const map = { ...prev };
-                            data.ranking.forEach(u => { 
-                                map[u.nombre] = u.foto_perfil; 
+                            data.ranking.forEach(u => {
+                                map[u.nombre] = u.foto_perfil;
                             });
                             return map;
                         });
@@ -133,12 +146,12 @@ export default function Home() {
             const res = await fetch(`${API_BASE_URL}/api/usuarios/admin`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
-            
+
             if (!res.ok) {
                 console.warn('No se pudo cargar usuarios admin');
                 return;
             }
-            
+
             const data = await res.json();
             setUsuarios(data);
         } catch (error) {
@@ -152,13 +165,13 @@ export default function Home() {
             const token = localStorage.getItem('token');
             const res = await fetch(`${API_BASE_URL}/api/usuarios/register`, {
                 method: 'POST',
-                headers: { 
+                headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${token}`
                 },
                 body: JSON.stringify(formNuevo)
             });
-            
+
             if (res.ok) {
                 alert('✅ Usuario creado exitosamente');
                 setFormNuevo({ nombre: '', email: '', password: '', rol: 'jugador' });
@@ -175,12 +188,12 @@ export default function Home() {
 
     const handleActualizarUsuario = async () => {
         if (!usuarioEditando) return;
-        
+
         try {
             const token = localStorage.getItem('token');
             const res = await fetch(`${API_BASE_URL}/api/admin/actualizar-usuario/${usuarioEditando.id}`, {
                 method: 'PUT',
-                headers: { 
+                headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${token}`
                 },
@@ -200,7 +213,7 @@ export default function Home() {
 
             if (res.ok) {
                 alert('✅ Usuario actualizado');
-                
+
                 // Si el usuario editado es el mismo que está logueado, actualizar localStorage
                 if (usuario && usuarioEditando.id === usuario.id) {
                     const usuarioActualizado = {
@@ -219,7 +232,7 @@ export default function Home() {
                     localStorage.setItem('usuario', JSON.stringify(usuarioActualizado));
                     console.log('✅ Usuario actualizado en localStorage:', usuarioActualizado);
                 }
-                
+
                 setUsuarioEditando(null);
                 cargarUsuarios();
             } else {
@@ -233,14 +246,14 @@ export default function Home() {
 
     const handleEliminarUsuario = async (id, nombre) => {
         if (!confirm(`¿Estás seguro de eliminar al usuario "${nombre}"?`)) return;
-        
+
         try {
             const token = localStorage.getItem('token');
             const res = await fetch(`${API_BASE_URL}/api/admin/eliminar-usuario/${id}`, {
                 method: 'DELETE',
                 headers: { 'Authorization': `Bearer ${token}` }
             });
-            
+
             if (res.ok) {
                 alert('✅ Usuario eliminado');
                 cargarUsuarios();
@@ -257,15 +270,15 @@ export default function Home() {
     const handleToggleActivo = async (id, activoActual) => {
         try {
             const token = localStorage.getItem('token');
-            const endpoint = activoActual 
+            const endpoint = activoActual
                 ? `${API_BASE_URL}/api/admin/desactivar-usuario/${id}`
                 : `${API_BASE_URL}/api/admin/activar-usuario/${id}`;
-            
+
             const res = await fetch(endpoint, {
                 method: 'PATCH',
                 headers: { 'Authorization': `Bearer ${token}` }
             });
-            
+
             if (res.ok) {
                 cargarUsuarios();
             }
@@ -309,11 +322,11 @@ export default function Home() {
 
         for (let i = 0; i < usuariosEditandoMasivo.length; i++) {
             const u = usuariosEditandoMasivo[i];
-            
+
             try {
                 const res = await fetch(`${API_BASE_URL}/api/admin/actualizar-usuario/${u.id}`, {
                     method: 'PUT',
-                    headers: { 
+                    headers: {
                         'Content-Type': 'application/json',
                         'Authorization': `Bearer ${token}`
                     },
@@ -330,7 +343,7 @@ export default function Home() {
                         activo_copa_gino_perez: u.activo_copa_gino_perez
                     })
                 });
-                
+
                 if (res.ok) {
                     exitosos++;
                 } else {
@@ -344,7 +357,7 @@ export default function Home() {
         }
 
         alert(`✅ Guardados: ${exitosos}\n❌ Errores: ${fallidos}`);
-        
+
         // Actualizar localStorage si el usuario logueado fue editado
         const usuarioActual = getUsuario();
         if (usuarioActual) {
@@ -362,328 +375,265 @@ export default function Home() {
     // Componente de Top 3
     const Top3Component = ({ title, ranking, emoji }) => {
         const top3 = ranking.slice(0, 3);
-        
+
         if (top3.length === 0) return null;
 
+        const medalColors = ["from-gold-500 to-gold-600", "from-slate-300 to-slate-400", "from-amber-700 to-amber-800"];
+
         return (
-            <div className="mb-4">
-                <h4 className="text-center">{emoji} {title}</h4>
-                <div className="d-flex justify-content-center gap-4 flex-wrap">
-                    {top3.map((p, idx) => {
-                        // Manejar diferentes estructuras de datos
-                        const usuario = p.usuario || p.nombre || p.nombre_usuario;
-                        const puntaje = p.puntaje_total || p.puntaje || p.puntos_acumulados || p.total;
-                        const key = p.usuario_id || p.id || usuario;
-                        
-                        return (
-                            <div key={key} className="text-center" style={{ minWidth: 120 }}>
-                                {fotoPerfilMap[usuario] && (
-                                    <img
-                                        src={fotoPerfilMap[usuario].startsWith('/') ? fotoPerfilMap[usuario] : `/perfil/${fotoPerfilMap[usuario]}`}
-                                        alt={`Foto de ${usuario}`}
-                                        style={{
-                                            width: 60,
-                                            height: 60,
-                                            borderRadius: '50%',
-                                            objectFit: 'cover',
-                                            border: '2px solid #ddd',
-                                            objectPosition: 'center 30%'
-                                        }}
-                                    />
-                                )}
-                                <div style={{ fontWeight: 'bold', fontSize: '1.1em', marginTop: 6 }}>{usuario}</div>
-                                <div style={{ color: '#888' }}>{puntaje} pts</div>
-                                <div style={{ fontSize: '1.2em', color: '#f7c948', fontWeight: 'bold' }}>{idx + 1}°</div>
-                            </div>
-                        );
-                    })}
-                </div>
-            </div>
+            <Card className="mb-4">
+                <CardBody>
+                    <h4 className="text-center font-bold text-white mb-4">{emoji} {title}</h4>
+                    <div className="flex justify-center gap-4 sm:gap-8 flex-wrap">
+                        {top3.map((p, idx) => {
+                            // Manejar diferentes estructuras de datos
+                            const usuarioNombre = p.usuario || p.nombre || p.nombre_usuario;
+                            const puntaje = p.puntaje_total || p.puntaje || p.puntos_acumulados || p.total;
+                            const key = p.usuario_id || p.id || usuarioNombre;
+
+                            return (
+                                <div key={key} className="text-center" style={{ minWidth: 110 }}>
+                                    <div className={`mx-auto mb-2 flex items-center justify-center rounded-full bg-gradient-to-br ${medalColors[idx]} w-16 h-16 p-1`}>
+                                        <Avatar nombre={usuarioNombre} foto={fotoPerfilMap[usuarioNombre]} size={58} />
+                                    </div>
+                                    <div className="font-bold text-white">{usuarioNombre}</div>
+                                    <div className="text-slate-400 text-sm">{puntaje} pts</div>
+                                    <div className="text-gold-400 font-extrabold text-lg">{idx + 1}°</div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </CardBody>
+            </Card>
         );
     };
 
     return (
-        <div className="container text-center mt-5">
-            <h1 className="mb-4">🏠 Home - Bienvenido a Polla de Torneos</h1>
+        <div className="app-dark-shell">
+        <div className="max-w-6xl mx-auto px-4 py-8 text-center">
+            <h1 className="text-3xl sm:text-4xl font-extrabold text-white mb-6">
+                🏠 Bienvenido a Polla de Torneos
+            </h1>
 
-            {/* Botones de acceso directo al campeonato - ARRIBA */}
-            <div className="d-flex flex-column flex-md-row justify-content-center align-items-center gap-3 mb-4">
-                <button
-                    className="btn btn-primary px-4 py-2"
-                    onClick={() => navigate("/campeonato")}
-                >
-                    🏆 Campeonato Nacional
-                </button>
-                <button
-                    className="btn btn-danger px-4 py-2"
-                    onClick={() => navigate("/libertadores")}
-                >
-                    🔴 Copa Libertadores 2026
-                </button>
-                <button
-                    className="btn btn-success px-4 py-2"
-                    onClick={() => navigate("/sudamericana")}
-                >
-                    🟢 Copa Sudamericana 2026
-                </button>
-                <button
-                    className="btn btn-info px-4 py-2"
-                    onClick={() => navigate("/mundial")}
-                >
-                    🌍 Mundial 2026
-                </button>
-                <button
-                    className="btn btn-warning px-4 py-2"
-                    onClick={() => navigate("/ranking-unificado")}
-                >
-                    🏅 Ranking Unificado
-                </button>
-                <button
-                    className="btn btn-secondary px-4 py-2"
-                    onClick={() => navigate("/ranking-vergonzoso")}
-                >
-                    🙈 Ranking de la Vergüenza
-                </button>
-                {usuario && (usuario.activo_copa_gino_perez || usuario.rol === 'admin') && (
-                    <button
-                        className="btn btn-dark px-4 py-2"
-                        onClick={() => navigate("/copa-gino-perez")}
+            {/* Botones de acceso directo al campeonato */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
+                {ACCESOS.map((a) => (
+                    <Button
+                        key={a.to}
+                        variant={a.variant}
+                        onClick={() => navigate(a.to)}
+                        className="w-full flex-col py-4 h-full"
                     >
-                        ⚽ Copa Gino Pérez
-                    </button>
+                        <span className="text-2xl">{a.emoji}</span>
+                        <span className="text-xs sm:text-sm leading-tight">{a.label}</span>
+                    </Button>
+                ))}
+                {usuario && (usuario.activo_copa_gino_perez || usuario.rol === 'admin') && (
+                    <Button
+                        variant="outline"
+                        onClick={() => navigate("/copa-gino-perez")}
+                        className="w-full flex-col py-4 h-full"
+                    >
+                        <span className="text-2xl">⚽</span>
+                        <span className="text-xs sm:text-sm leading-tight">Copa Gino Pérez</span>
+                    </Button>
                 )}
             </div>
 
-            {/* Hero Section con partidos destacados - DEBAJO DE BOTONES */}
+            {/* Hero Section con partidos destacados */}
             {usuario && <HeroSection />}
 
             {usuario && (
                 <>
-                    {/* Cuenta Regresiva Campeonato */}
-                    <CuentaRegresivaGlobal />
-
-                    {/* Cuenta Regresiva Libertadores */}
-                    <CuentaRegresivaLibertadores />
-
-                    {/* Cuenta Regresiva Sudamericana */}
-                    <CuentaRegresivaSudamericana />
-
-                    {/* Cuenta Regresiva Mundial */}
-                    <CuentaRegresivaMundial />
-
-                    {/* Cuenta Regresiva Copa Gino Pérez */}
-                    <CuentaRegresivaCopaGinoPerez />
+                    <div className="grid sm:grid-cols-2 gap-3 my-4 text-left">
+                        <CuentaRegresivaGlobal />
+                        <CuentaRegresivaLibertadores />
+                        <CuentaRegresivaSudamericana />
+                        <CuentaRegresivaMundial />
+                        <CuentaRegresivaCopaGinoPerez />
+                    </div>
 
                     {/* Top 3 Ranking Torneo Nacional - Solo si hay puntos */}
                     {rankingCampeonato.length > 0 && rankingCampeonato[0]?.puntaje_total > 0 && (
-                        <Top3Component 
-                            title="Top 3 Torneo Nacional" 
-                            ranking={rankingCampeonato} 
+                        <Top3Component
+                            title="Top 3 Torneo Nacional"
+                            ranking={rankingCampeonato}
                             emoji="🏆"
                         />
                     )}
 
                     {/* Top 3 Ranking Libertadores - Solo si hay puntos */}
                     {rankingLibertadores.length > 0 && rankingLibertadores[0]?.puntos_acumulados > 0 && (
-                        <Top3Component 
-                            title="Top 3 Copa Libertadores" 
-                            ranking={rankingLibertadores} 
+                        <Top3Component
+                            title="Top 3 Copa Libertadores"
+                            ranking={rankingLibertadores}
                             emoji="🔴"
                         />
                     )}
 
                     {/* Top 3 Ranking Sudamericana - Solo si hay puntos */}
                     {rankingSudamericana.length > 0 && rankingSudamericana[0]?.puntos_acumulados > 0 && (
-                        <Top3Component 
-                            title="Top 3 Copa Sudamericana" 
-                            ranking={rankingSudamericana} 
+                        <Top3Component
+                            title="Top 3 Copa Sudamericana"
+                            ranking={rankingSudamericana}
                             emoji="🟢"
                         />
                     )}
 
                     {/* Top 3 Ranking Mundial - Solo si hay puntos */}
                     {rankingMundial.length > 0 && rankingMundial[0]?.puntos_acumulados > 0 && (
-                        <Top3Component 
-                            title="Top 3 Mundial 2026" 
-                            ranking={rankingMundial} 
+                        <Top3Component
+                            title="Top 3 Mundial 2026"
+                            ranking={rankingMundial}
                             emoji="🌍"
                         />
                     )}
 
                     {/* SECCIÓN DE ADMINISTRACIÓN DE USUARIOS - SOLO ADMIN */}
                     {esAdmin && (
-                        <div className="mt-5 mb-4">
-                            <button 
-                                className="btn btn-primary btn-lg"
+                        <div className="mt-8 mb-4">
+                            <Button
+                                variant="primary"
+                                size="lg"
                                 onClick={() => setMostrarAdmin(!mostrarAdmin)}
                             >
                                 {mostrarAdmin ? '🔒 Ocultar' : '👥'} Administración de Usuarios
-                            </button>
+                            </Button>
 
                             {mostrarAdmin && (
-                                <div className="card mt-3" style={{ maxWidth: 1400, margin: '20px auto' }}>
-                                    <div className="card-body">
-                                        <h3 className="card-title">👥 Gestión de Usuarios</h3>
-                                        
+                                <Card className="mt-4 text-left" style={{ maxWidth: 1400, margin: '20px auto' }}>
+                                    <CardBody>
+                                        <h3 className="text-xl font-bold text-white mb-3">👥 Gestión de Usuarios</h3>
+
                                         {/* Leyenda */}
-                                        <div className="alert alert-info mb-3">
-                                            <strong>📋 Instrucciones:</strong> Haz clic en "✏️" para editar un usuario. 
+                                        <div className="rounded-lg bg-accent-500/10 border border-accent-500/30 text-slate-200 text-sm p-3 mb-3">
+                                            <strong className="text-accent-400">📋 Instrucciones:</strong> Haz clic en "✏️" para editar un usuario.
                                             Marca los checkboxes para activar/desactivar al usuario en cada competición específica.
                                             <br/>
                                             <strong>Competiciones:</strong> 🏆 Nacional | 🔴 Libertadores | 🟢 Sudamericana | 🌍 Copa del Mundo
                                         </div>
 
                                         {/* Botones de modo edición masiva */}
-                                        <div className="mb-3 d-flex gap-2 justify-content-end">
+                                        <div className="mb-3 flex gap-2 justify-end">
                                             {!modoEdicionMasiva ? (
-                                                <button 
-                                                    className="btn btn-warning"
+                                                <Button
+                                                    variant="gold"
                                                     onClick={handleActivarEdicionMasiva}
                                                     disabled={usuarios.length === 0}
                                                 >
                                                     📝 Modo Edición General
-                                                </button>
+                                                </Button>
                                             ) : (
                                                 <>
-                                                    <button 
-                                                        className="btn btn-success"
-                                                        onClick={handleGuardarTodosMasivo}
-                                                    >
+                                                    <Button variant="success" onClick={handleGuardarTodosMasivo}>
                                                         💾 Guardar Todos ({usuariosEditandoMasivo.length})
-                                                    </button>
-                                                    <button 
-                                                        className="btn btn-secondary"
-                                                        onClick={handleCancelarEdicionMasiva}
-                                                    >
+                                                    </Button>
+                                                    <Button variant="outline" onClick={handleCancelarEdicionMasiva}>
                                                         ❌ Cancelar
-                                                    </button>
+                                                    </Button>
                                                 </>
                                             )}
                                         </div>
-                                        
+
                                         {/* Formulario para crear nuevo usuario */}
-                                        <div className="mb-4 p-3 border rounded bg-light">
-                                            <h5>➕ Crear Nuevo Usuario</h5>
-                                            <form onSubmit={handleCrearUsuario} className="row g-2">
-                                                <div className="col-md-3">
-                                                    <input
-                                                        type="text"
-                                                        className="form-control"
-                                                        placeholder="Nombre"
-                                                        value={formNuevo.nombre}
-                                                        onChange={(e) => setFormNuevo({...formNuevo, nombre: e.target.value})}
-                                                        required
-                                                    />
-                                                </div>
-                                                <div className="col-md-3">
-                                                    <input
-                                                        type="email"
-                                                        className="form-control"
-                                                        placeholder="Email"
-                                                        value={formNuevo.email}
-                                                        onChange={(e) => setFormNuevo({...formNuevo, email: e.target.value})}
-                                                        required
-                                                    />
-                                                </div>
-                                                <div className="col-md-2">
-                                                    <input
-                                                        type="password"
-                                                        className="form-control"
-                                                        placeholder="Contraseña"
-                                                        value={formNuevo.password}
-                                                        onChange={(e) => setFormNuevo({...formNuevo, password: e.target.value})}
-                                                        required
-                                                    />
-                                                </div>
-                                                <div className="col-md-2">
-                                                    <select
-                                                        className="form-select"
-                                                        value={formNuevo.rol}
-                                                        onChange={(e) => setFormNuevo({...formNuevo, rol: e.target.value})}
-                                                    >
-                                                        <option value="jugador">Jugador</option>
-                                                        <option value="tesorero">Tesorero</option>
-                                                        <option value="admin">Admin</option>
-                                                    </select>
-                                                </div>
-                                                <div className="col-md-2">
-                                                    <button type="submit" className="btn btn-success w-100">
-                                                        ➕ Crear
-                                                    </button>
-                                                </div>
+                                        <div className="mb-4 p-3 rounded-lg border border-white/10 bg-white/5">
+                                            <h5 className="font-bold text-white mb-2">➕ Crear Nuevo Usuario</h5>
+                                            <form onSubmit={handleCrearUsuario} className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+                                                <input
+                                                    type="text"
+                                                    className="col-span-1 sm:col-span-1 rounded-lg bg-ink-900 border border-white/15 px-3 py-2 text-sm text-white placeholder:text-slate-500"
+                                                    placeholder="Nombre"
+                                                    value={formNuevo.nombre}
+                                                    onChange={(e) => setFormNuevo({...formNuevo, nombre: e.target.value})}
+                                                    required
+                                                />
+                                                <input
+                                                    type="email"
+                                                    className="rounded-lg bg-ink-900 border border-white/15 px-3 py-2 text-sm text-white placeholder:text-slate-500"
+                                                    placeholder="Email"
+                                                    value={formNuevo.email}
+                                                    onChange={(e) => setFormNuevo({...formNuevo, email: e.target.value})}
+                                                    required
+                                                />
+                                                <input
+                                                    type="password"
+                                                    className="rounded-lg bg-ink-900 border border-white/15 px-3 py-2 text-sm text-white placeholder:text-slate-500"
+                                                    placeholder="Contraseña"
+                                                    value={formNuevo.password}
+                                                    onChange={(e) => setFormNuevo({...formNuevo, password: e.target.value})}
+                                                    required
+                                                />
+                                                <select
+                                                    className="rounded-lg bg-ink-900 border border-white/15 px-3 py-2 text-sm text-white"
+                                                    value={formNuevo.rol}
+                                                    onChange={(e) => setFormNuevo({...formNuevo, rol: e.target.value})}
+                                                >
+                                                    <option value="jugador">Jugador</option>
+                                                    <option value="tesorero">Tesorero</option>
+                                                    <option value="admin">Admin</option>
+                                                </select>
+                                                <Button type="submit" variant="success" className="w-full">
+                                                    ➕ Crear
+                                                </Button>
                                             </form>
                                         </div>
 
                                         {/* Tabla de usuarios */}
-                                        <div className="table-responsive">
-                                            <table className="table table-hover table-bordered table-sm">
-                                                <thead className="table-dark">
+                                        <div className="overflow-x-auto rounded-lg border border-white/10">
+                                            <table className="w-full text-sm text-slate-200">
+                                                <thead className="bg-ink-950 text-white">
                                                     <tr>
-                                                        <th>ID</th>
-                                                        <th>Foto</th>
-                                                        <th>Nombre</th>
-                                                        <th>Email</th>
-                                                        <th>Rol</th>
-                                                        <th>General</th>
-                                                        <th>🏆 Nacional</th>
-                                                        <th>🔴 Libertadores</th>
-                                                        <th>🟢 Sudamericana</th>
-                                                        <th>🌍 Mundial</th>
-                                                        <th>⚽ Copa Gino Pérez</th>
-                                                        <th>Acciones</th>
+                                                        <th className="p-2 text-left">ID</th>
+                                                        <th className="p-2">Foto</th>
+                                                        <th className="p-2 text-left">Nombre</th>
+                                                        <th className="p-2 text-left">Email</th>
+                                                        <th className="p-2">Rol</th>
+                                                        <th className="p-2">General</th>
+                                                        <th className="p-2">🏆 Nacional</th>
+                                                        <th className="p-2">🔴 Libertadores</th>
+                                                        <th className="p-2">🟢 Sudamericana</th>
+                                                        <th className="p-2">🌍 Mundial</th>
+                                                        <th className="p-2">⚽ Copa Gino Pérez</th>
+                                                        <th className="p-2">Acciones</th>
                                                     </tr>
                                                 </thead>
-                                                <tbody>
+                                                <tbody className="divide-y divide-white/10">
                                                     {modoEdicionMasiva ? (
                                                         // Modo edición masiva - todos los usuarios editables
                                                         usuariosEditandoMasivo.map((u, index) => (
-                                                            <tr key={u.id} className="table-info">
-                                                                <td>{u.id}</td>
-                                                                <td>
-                                                                    <div>
-                                                                        {u.foto_perfil && (
-                                                                            <img
-                                                                                src={u.foto_perfil.startsWith('/') ? u.foto_perfil : `/perfil/${u.foto_perfil}`}
-                                                                                alt="Perfil"
-                                                                                style={{
-                                                                                    width: 40,
-                                                                                    height: 40,
-                                                                                    borderRadius: '50%',
-                                                                                    objectFit: 'cover',
-                                                                                    border: '2px solid #ddd',
-                                                                                    objectPosition: 'center 30%',
-                                                                                    marginBottom: 5
-                                                                                }}
-                                                                            />
-                                                                        )}
+                                                            <tr key={u.id} className="bg-accent-500/10">
+                                                                <td className="p-2">{u.id}</td>
+                                                                <td className="p-2">
+                                                                    <div className="flex flex-col items-center gap-1">
+                                                                        <Avatar nombre={u.nombre} foto={u.foto_perfil} size={36} />
                                                                         <input
                                                                             type="text"
-                                                                            className="form-control form-control-sm"
+                                                                            className="w-28 rounded bg-ink-900 border border-white/15 px-2 py-1 text-xs text-white"
                                                                             placeholder="nombre_foto.jpg"
                                                                             value={u.foto_perfil || ''}
                                                                             onChange={(e) => handleCambioMasivo(index, 'foto_perfil', e.target.value)}
                                                                         />
                                                                     </div>
                                                                 </td>
-                                                                <td>
+                                                                <td className="p-2">
                                                                     <input
                                                                         type="text"
-                                                                        className="form-control form-control-sm"
+                                                                        className="w-full rounded bg-ink-900 border border-white/15 px-2 py-1 text-white"
                                                                         value={u.nombre}
                                                                         onChange={(e) => handleCambioMasivo(index, 'nombre', e.target.value)}
                                                                     />
                                                                 </td>
-                                                                <td>
+                                                                <td className="p-2">
                                                                     <input
                                                                         type="email"
-                                                                        className="form-control form-control-sm"
+                                                                        className="w-full rounded bg-ink-900 border border-white/15 px-2 py-1 text-white"
                                                                         value={u.email}
                                                                         onChange={(e) => handleCambioMasivo(index, 'email', e.target.value)}
                                                                     />
                                                                 </td>
-                                                                <td>
+                                                                <td className="p-2">
                                                                     <select
-                                                                        className="form-select form-select-sm"
+                                                                        className="rounded bg-ink-900 border border-white/15 px-2 py-1 text-white"
                                                                         value={u.rol}
                                                                         onChange={(e) => handleCambioMasivo(index, 'rol', e.target.value)}
                                                                     >
@@ -692,56 +642,50 @@ export default function Home() {
                                                                         <option value="admin">Admin</option>
                                                                     </select>
                                                                 </td>
-                                                                <td>
+                                                                <td className="p-2 text-center">
                                                                     <input
                                                                         type="checkbox"
-                                                                        className="form-check-input"
                                                                         checked={u.activo}
                                                                         onChange={(e) => handleCambioMasivo(index, 'activo', e.target.checked)}
                                                                     />
                                                                 </td>
-                                                                <td>
+                                                                <td className="p-2 text-center">
                                                                     <input
                                                                         type="checkbox"
-                                                                        className="form-check-input"
                                                                         checked={u.activo_torneo_nacional || false}
                                                                         onChange={(e) => handleCambioMasivo(index, 'activo_torneo_nacional', e.target.checked)}
                                                                     />
                                                                 </td>
-                                                                <td>
+                                                                <td className="p-2 text-center">
                                                                     <input
                                                                         type="checkbox"
-                                                                        className="form-check-input"
                                                                         checked={u.activo_libertadores || false}
                                                                         onChange={(e) => handleCambioMasivo(index, 'activo_libertadores', e.target.checked)}
                                                                     />
                                                                 </td>
-                                                                <td>
+                                                                <td className="p-2 text-center">
                                                                     <input
                                                                         type="checkbox"
-                                                                        className="form-check-input"
                                                                         checked={u.activo_sudamericana || false}
                                                                         onChange={(e) => handleCambioMasivo(index, 'activo_sudamericana', e.target.checked)}
                                                                     />
                                                                 </td>
-                                                                <td>
+                                                                <td className="p-2 text-center">
                                                                     <input
                                                                         type="checkbox"
-                                                                        className="form-check-input"
                                                                         checked={u.activo_mundial || false}
                                                                         onChange={(e) => handleCambioMasivo(index, 'activo_mundial', e.target.checked)}
                                                                     />
                                                                 </td>
-                                                                <td>
+                                                                <td className="p-2 text-center">
                                                                     <input
                                                                         type="checkbox"
-                                                                        className="form-check-input"
                                                                         checked={u.activo_copa_gino_perez || false}
                                                                         onChange={(e) => handleCambioMasivo(index, 'activo_copa_gino_perez', e.target.checked)}
                                                                     />
                                                                 </td>
-                                                                <td>
-                                                                    <span className="text-muted small">Edición masiva</span>
+                                                                <td className="p-2 text-center">
+                                                                    <span className="text-slate-400 text-xs">Edición masiva</span>
                                                                 </td>
                                                             </tr>
                                                         ))
@@ -750,53 +694,39 @@ export default function Home() {
                                                         usuarios.map(u => (
                                                         usuarioEditando?.id === u.id ? (
                                                             // Modo edición
-                                                            <tr key={u.id} className="table-warning">
-                                                                <td>{u.id}</td>
-                                                                <td>
-                                                                    <div>
-                                                                        {usuarioEditando.foto_perfil && (
-                                                                            <img
-                                                                                src={usuarioEditando.foto_perfil.startsWith('/') ? usuarioEditando.foto_perfil : `/perfil/${usuarioEditando.foto_perfil}`}
-                                                                                alt="Perfil"
-                                                                                style={{
-                                                                                    width: 40,
-                                                                                    height: 40,
-                                                                                    borderRadius: '50%',
-                                                                                    objectFit: 'cover',
-                                                                                    border: '2px solid #ddd',
-                                                                                    objectPosition: 'center 30%',
-                                                                                    marginBottom: 5
-                                                                                }}
-                                                                            />
-                                                                        )}
+                                                            <tr key={u.id} className="bg-gold-500/10">
+                                                                <td className="p-2">{u.id}</td>
+                                                                <td className="p-2">
+                                                                    <div className="flex flex-col items-center gap-1">
+                                                                        <Avatar nombre={usuarioEditando.nombre} foto={usuarioEditando.foto_perfil} size={36} />
                                                                         <input
                                                                             type="text"
-                                                                            className="form-control form-control-sm"
+                                                                            className="w-28 rounded bg-ink-900 border border-white/15 px-2 py-1 text-xs text-white"
                                                                             placeholder="nombre_foto.jpg"
                                                                             value={usuarioEditando.foto_perfil || ''}
                                                                             onChange={(e) => setUsuarioEditando({...usuarioEditando, foto_perfil: e.target.value})}
                                                                         />
                                                                     </div>
                                                                 </td>
-                                                                <td>
+                                                                <td className="p-2">
                                                                     <input
                                                                         type="text"
-                                                                        className="form-control form-control-sm"
+                                                                        className="w-full rounded bg-ink-900 border border-white/15 px-2 py-1 text-white"
                                                                         value={usuarioEditando.nombre}
                                                                         onChange={(e) => setUsuarioEditando({...usuarioEditando, nombre: e.target.value})}
                                                                     />
                                                                 </td>
-                                                                <td>
+                                                                <td className="p-2">
                                                                     <input
                                                                         type="email"
-                                                                        className="form-control form-control-sm"
+                                                                        className="w-full rounded bg-ink-900 border border-white/15 px-2 py-1 text-white"
                                                                         value={usuarioEditando.email}
                                                                         onChange={(e) => setUsuarioEditando({...usuarioEditando, email: e.target.value})}
                                                                     />
                                                                 </td>
-                                                                <td>
+                                                                <td className="p-2">
                                                                     <select
-                                                                        className="form-select form-select-sm"
+                                                                        className="rounded bg-ink-900 border border-white/15 px-2 py-1 text-white"
                                                                         value={usuarioEditando.rol}
                                                                         onChange={(e) => setUsuarioEditando({...usuarioEditando, rol: e.target.value})}
                                                                     >
@@ -805,143 +735,95 @@ export default function Home() {
                                                                         <option value="admin">Admin</option>
                                                                     </select>
                                                                 </td>
-                                                                <td>
+                                                                <td className="p-2 text-center">
                                                                     <input
                                                                         type="checkbox"
-                                                                        className="form-check-input"
                                                                         checked={usuarioEditando.activo}
                                                                         onChange={(e) => setUsuarioEditando({...usuarioEditando, activo: e.target.checked})}
                                                                     />
                                                                 </td>
-                                                                <td>
+                                                                <td className="p-2 text-center">
                                                                     <input
                                                                         type="checkbox"
-                                                                        className="form-check-input"
                                                                         checked={usuarioEditando.activo_torneo_nacional || false}
                                                                         onChange={(e) => setUsuarioEditando({...usuarioEditando, activo_torneo_nacional: e.target.checked})}
                                                                     />
                                                                 </td>
-                                                                <td>
+                                                                <td className="p-2 text-center">
                                                                     <input
                                                                         type="checkbox"
-                                                                        className="form-check-input"
                                                                         checked={usuarioEditando.activo_libertadores || false}
                                                                         onChange={(e) => setUsuarioEditando({...usuarioEditando, activo_libertadores: e.target.checked})}
                                                                     />
                                                                 </td>
-                                                                <td>
+                                                                <td className="p-2 text-center">
                                                                     <input
                                                                         type="checkbox"
-                                                                        className="form-check-input"
                                                                         checked={usuarioEditando.activo_sudamericana || false}
                                                                         onChange={(e) => setUsuarioEditando({...usuarioEditando, activo_sudamericana: e.target.checked})}
                                                                     />
                                                                 </td>
-                                                                <td>
+                                                                <td className="p-2 text-center">
                                                                     <input
                                                                         type="checkbox"
-                                                                        className="form-check-input"
                                                                         checked={usuarioEditando.activo_mundial || false}
                                                                         onChange={(e) => setUsuarioEditando({...usuarioEditando, activo_mundial: e.target.checked})}
                                                                     />
                                                                 </td>
-                                                                <td>
+                                                                <td className="p-2 text-center">
                                                                     <input
                                                                         type="checkbox"
-                                                                        className="form-check-input"
                                                                         checked={usuarioEditando.activo_copa_gino_perez || false}
                                                                         onChange={(e) => setUsuarioEditando({...usuarioEditando, activo_copa_gino_perez: e.target.checked})}
                                                                     />
                                                                 </td>
-                                                                <td>
-                                                                    <button
-                                                                        className="btn btn-sm btn-success me-1"
-                                                                        onClick={handleActualizarUsuario}
-                                                                    >
+                                                                <td className="p-2 text-center whitespace-nowrap">
+                                                                    <Button size="sm" variant="success" className="mr-1" onClick={handleActualizarUsuario}>
                                                                         ✅
-                                                                    </button>
-                                                                    <button 
-                                                                        className="btn btn-sm btn-secondary"
-                                                                        onClick={() => setUsuarioEditando(null)}
-                                                                    >
+                                                                    </Button>
+                                                                    <Button size="sm" variant="outline" onClick={() => setUsuarioEditando(null)}>
                                                                         ❌
-                                                                    </button>
+                                                                    </Button>
                                                                 </td>
                                                             </tr>
                                                         ) : (
                                                             // Modo vista
-                                                            <tr key={u.id}>
-                                                                <td>{u.id}</td>
-                                                                <td className="text-center">
-                                                                    {u.foto_perfil ? (
-                                                                        <img
-                                                                            src={u.foto_perfil.startsWith('/') ? u.foto_perfil : `/perfil/${u.foto_perfil}`}
-                                                                            alt="Perfil"
-                                                                            style={{
-                                                                                width: 40,
-                                                                                height: 40,
-                                                                                borderRadius: '50%',
-                                                                                objectFit: 'cover',
-                                                                                border: '2px solid #ddd',
-                                                                                objectPosition: 'center 30%'
-                                                                            }}
-                                                                        />
-                                                                    ) : (
-                                                                        <div style={{
-                                                                            width: 40,
-                                                                            height: 40,
-                                                                            borderRadius: '50%',
-                                                                            backgroundColor: '#ccc',
-                                                                            display: 'inline-flex',
-                                                                            alignItems: 'center',
-                                                                            justifyContent: 'center',
-                                                                            fontSize: '1.2em',
-                                                                            color: '#666'
-                                                                        }}>
-                                                                            {u.nombre.charAt(0).toUpperCase()}
-                                                                        </div>
-                                                                    )}
+                                                            <tr key={u.id} className="hover:bg-white/5">
+                                                                <td className="p-2">{u.id}</td>
+                                                                <td className="p-2">
+                                                                    <div className="flex justify-center">
+                                                                        <Avatar nombre={u.nombre} foto={u.foto_perfil} size={36} />
+                                                                    </div>
                                                                 </td>
-                                                                <td>{u.nombre}</td>
-                                                                <td style={{fontSize: '0.85em'}}>{u.email}</td>
-                                                                <td>
-                                                                    <span className={`badge ${u.rol === 'admin' ? 'bg-danger' : 'bg-primary'}`}>
-                                                                        {u.rol}
-                                                                    </span>
+                                                                <td className="p-2 font-semibold text-white">{u.nombre}</td>
+                                                                <td className="p-2 text-xs text-slate-400">{u.email}</td>
+                                                                <td className="p-2 text-center">
+                                                                    <Badge variant={u.rol === 'admin' ? 'lose' : 'accent'}>{u.rol}</Badge>
                                                                 </td>
-                                                                <td className="text-center">
-                                                                    {u.activo ? '✅' : '❌'}
-                                                                </td>
-                                                                <td className="text-center">
-                                                                    {u.activo_torneo_nacional ? '✅' : '❌'}
-                                                                </td>
-                                                                <td className="text-center">
-                                                                    {u.activo_libertadores ? '✅' : '❌'}
-                                                                </td>
-                                                                <td className="text-center">
-                                                                    {u.activo_sudamericana ? '✅' : '❌'}
-                                                                </td>
-                                                                <td className="text-center">
-                                                                    {u.activo_mundial ? '✅' : '❌'}
-                                                                </td>
-                                                                <td className="text-center">
-                                                                    {u.activo_copa_gino_perez ? '✅' : '❌'}
-                                                                </td>
-                                                                <td>
-                                                                   <button
-                                                                        className="btn btn-sm btn-warning me-1"
+                                                                <td className="p-2 text-center">{u.activo ? '✅' : '❌'}</td>
+                                                                <td className="p-2 text-center">{u.activo_torneo_nacional ? '✅' : '❌'}</td>
+                                                                <td className="p-2 text-center">{u.activo_libertadores ? '✅' : '❌'}</td>
+                                                                <td className="p-2 text-center">{u.activo_sudamericana ? '✅' : '❌'}</td>
+                                                                <td className="p-2 text-center">{u.activo_mundial ? '✅' : '❌'}</td>
+                                                                <td className="p-2 text-center">{u.activo_copa_gino_perez ? '✅' : '❌'}</td>
+                                                                <td className="p-2 text-center whitespace-nowrap">
+                                                                   <Button
+                                                                        size="sm"
+                                                                        variant="gold"
+                                                                        className="mr-1"
                                                                         onClick={() => setUsuarioEditando({...u})}
                                                                         disabled={modoEdicionMasiva}
                                                                     >
                                                                         ✏️
-                                                                    </button>
-                                                                    <button 
-                                                                        className="btn btn-sm btn-danger"
+                                                                    </Button>
+                                                                    <Button
+                                                                        size="sm"
+                                                                        variant="danger"
                                                                         onClick={() => handleEliminarUsuario(u.id, u.nombre)}
                                                                         disabled={u.id === usuario.id || modoEdicionMasiva}
                                                                     >
                                                                         🗑️
-                                                                    </button>
+                                                                    </Button>
                                                                 </td>
                                                             </tr>
                                                         )
@@ -950,36 +832,36 @@ export default function Home() {
                                                 </tbody>
                                             </table>
                                         </div>
-                                    </div>
-                                </div>
+                                    </CardBody>
+                                </Card>
                             )}
                         </div>
                     )}
 
                     {/* Botón cambiar contraseña */}
-                    <button
-                        className="btn btn-warning mt-4"
-                        onClick={() => navigate("/cambiar-password")}
-                    >
-                        Cambiar Contraseña
-                    </button>
+                    <div className="mt-6">
+                        <Button variant="outline" onClick={() => navigate("/cambiar-password")}>
+                            Cambiar Contraseña
+                        </Button>
+                    </div>
                 </>
             )}
 
             {/* Si no hay usuario logueado, mostrar opciones de registro/login */}
             {!usuario && (
-                <div className="mt-4">
-                    <p>Para participar, debes estar registrado.</p>
-                    <div className="d-flex justify-content-center gap-3">
-                        <button className="btn btn-primary" onClick={() => navigate("/register")}>
+                <div className="mt-6">
+                    <p className="text-slate-300 mb-3">Para participar, debes estar registrado.</p>
+                    <div className="flex justify-center gap-3">
+                        <Button variant="primary" onClick={() => navigate("/register")}>
                             Registrarse
-                        </button>
-                        <button className="btn btn-outline-primary" onClick={() => navigate("/login")}>
+                        </Button>
+                        <Button variant="outline" onClick={() => navigate("/login")}>
                             Iniciar sesión
-                        </button>
+                        </Button>
                     </div>
                 </div>
             )}
+        </div>
         </div>
     );
 }

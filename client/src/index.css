@@ -1,16 +1,115 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 :root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-family: "Inter", system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;
-
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Dark theme shell, scoped (not on <body>) so unmigrated Bootstrap pages
+   keep their current light look until they get redesigned too. */
+.app-dark-shell {
+  background-color: #0a0e1a;
+  color: rgba(255, 255, 255, 0.92);
+  min-height: 100vh;
+  /* flow-root (instead of overflow:hidden) stops a child's top margin from
+     collapsing through and exposing the white <body> background above this
+     shell, without breaking position:sticky children like AccesosDirectos. */
+  display: flow-root;
+}
+
+/* Dark-theme overrides for Bootstrap components still used inside pages
+   wrapped in .app-dark-shell, so pages get a consistent dark look before
+   their markup is individually migrated to the new design system. */
+.app-dark-shell .card {
+  background-color: #111830;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.92);
+}
+.app-dark-shell .card-header,
+.app-dark-shell .card-footer {
+  background-color: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+.app-dark-shell .table {
+  --bs-table-bg: transparent;
+  --bs-table-color: rgba(255, 255, 255, 0.92);
+  --bs-border-color: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.92);
+}
+.app-dark-shell .table-hover > tbody > tr:hover > * {
+  --bs-table-accent-bg: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.92);
+}
+.app-dark-shell .modal-content {
+  background-color: #111830;
+  color: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.app-dark-shell .modal-header:not([class*="bg-"]),
+.app-dark-shell .modal-footer:not([class*="bg-"]) {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+.app-dark-shell .alert-info {
+  background-color: rgba(124, 92, 255, 0.12);
+  color: #c7d2fe;
+  border-color: rgba(124, 92, 255, 0.3);
+}
+.app-dark-shell .alert-warning {
+  background-color: rgba(246, 195, 68, 0.12);
+  color: #fde68a;
+  border-color: rgba(246, 195, 68, 0.35);
+}
+.app-dark-shell .alert-success {
+  background-color: rgba(34, 197, 94, 0.12);
+  color: #bbf7d0;
+  border-color: rgba(34, 197, 94, 0.3);
+}
+.app-dark-shell .alert-danger {
+  background-color: rgba(240, 72, 90, 0.12);
+  color: #fecaca;
+  border-color: rgba(240, 72, 90, 0.3);
+}
+.app-dark-shell .form-control,
+.app-dark-shell .form-select {
+  background-color: #0d1324;
+  border-color: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+.app-dark-shell .form-control::placeholder {
+  color: #64748b;
+}
+.app-dark-shell .form-control:focus,
+.app-dark-shell .form-select:focus {
+  background-color: #0d1324;
+  color: #fff;
+  border-color: #7c5cff;
+  box-shadow: 0 0 0 0.2rem rgba(124, 92, 255, 0.25);
+}
+.app-dark-shell .form-label {
+  color: rgba(255, 255, 255, 0.85);
+}
+.app-dark-shell .btn-link {
+  color: #9b82ff;
+}
+.app-dark-shell a:not(.btn) {
+  color: #9b82ff;
+}
+.app-dark-shell .bg-light {
+  background-color: rgba(255, 255, 255, 0.05) !important;
+}
+.app-dark-shell .text-muted {
+  color: #94a3b8 !important;
+}
+.app-dark-shell hr {
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
 a {
@@ -52,19 +151,6 @@ button:hover {
 button:focus,
 button:focus-visible {
   outline: 4px auto -webkit-focus-ring-color;
-}
-
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
-  }
-  a:hover {
-    color: #747bff;
-  }
-  button {
-    background-color: #f9f9f9;
-  }
 }
 
 /* Puedes poner esto en index.css o App.css */

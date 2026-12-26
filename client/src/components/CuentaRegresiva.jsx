@@ -59,7 +59,7 @@ export default function CuentaRegresiva({ fechaCierre, numeroJornada, competenci
   return (
     <div className="alert alert-info text-center" style={{ fontWeight: 'bold', fontSize: '1.1em' }}>
       <div>Tiempo restante antes de cerrar {numeroJornada || 'la jornada'} de {competencia}:</div>
-      <div className="mt-2" style={{ fontSize: '1.2em', color: '#0d6efd' }}>
+      <div className="mt-2" style={{ fontSize: '1.2em', color: '#9b82ff' }}>
         {tiempo.dias}d {tiempo.horas}h {tiempo.minutos}m {tiempo.segundos}s
       </div>
       <div className="mt-2" style={{ fontSize: '0.9em', fontWeight: 'normal' }}>

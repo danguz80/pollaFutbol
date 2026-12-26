@@ -504,10 +504,11 @@ export default function Jornada() {
   if (!usuario) return <p className="text-center mt-5">Cargando...</p>;
 
   return (
-    <div className="container mt-4">
+    <div className="app-dark-shell">
+    <div className="container mt-4 pb-5">
       <div className="d-flex justify-content-between align-items-center mb-3">
-        <h2>📅 Ingresar Pronósticos</h2>
-        <button 
+        <h2 className="font-extrabold text-white">📅 Ingresar Pronósticos</h2>
+        <button
           className="btn btn-info btn-sm"
           onClick={() => navigate('/resumen-jornada')}
         >
@@ -552,7 +553,7 @@ export default function Jornada() {
                       <div key={p.id} className="col-12">
                         <div 
                           className={`card shadow-sm h-100 ${esBonus2 ? 'border-warning border-3' : ''} ${esBonus3 ? 'border-danger border-3' : ''}`}
-                          style={esBonus2 ? { backgroundColor: '#fff9e6' } : esBonus3 ? { backgroundColor: '#ffe6e6' } : {}}
+                          style={esBonus2 ? { backgroundColor: 'rgba(246,195,68,0.1)' } : esBonus3 ? { backgroundColor: 'rgba(240,72,90,0.12)' } : {}}
                         >
                           <div className="card-body">
                             {/* Badge de Bonus */}
@@ -834,6 +835,7 @@ export default function Jornada() {
           )}
         </>
       )}
+    </div>
     </div>
   );
 }

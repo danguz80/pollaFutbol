@@ -4,6 +4,7 @@ import FireworksEffect from "../components/FireworksEffect";
 import AccesosDirectos from "../components/AccesosDirectos";
 import CuentaRegresivaGlobal from "../components/CuentaRegresivaGlobal";
 import { jwtDecode } from "jwt-decode";
+import Button from "../components/ui/Button";
 
 // Accede a la variable de entorno
 const API_BASE_URL = import.meta.env.VITE_API_URL;
@@ -501,15 +502,15 @@ export default function Clasificacion() {
 
   // Estilos de ranking
   function getJornadaCellStyle(i) {
-    if (i === 0) return { background: "#ab402e", color: "white", fontWeight: "bold", fontSize: "1.25em", textAlign: "center" };
-    if (i === 1) return { background: "#33b849", color: "white", fontWeight: "bold", fontSize: "1.15em", textAlign: "center" };
-    if (i === 2) return { background: "#569600", color: "white", fontWeight: "bold", fontSize: "1.15em", textAlign: "center" };
+    if (i === 0) return { background: "#7c5cff", color: "white", fontWeight: "bold", fontSize: "1.25em", textAlign: "center" };
+    if (i === 1) return { background: "#2b3a63", color: "white", fontWeight: "bold", fontSize: "1.15em", textAlign: "center" };
+    if (i === 2) return { background: "#1f2a4a", color: "white", fontWeight: "bold", fontSize: "1.15em", textAlign: "center" };
     return { textAlign: "center" };
   }
   function getAcumuladoCellStyle(i) {
-    if (i === 0) return { background: "#ffbe56", color: "white", fontWeight: "bold", fontSize: "1.25em", textAlign: "center" };
-    if (i === 1) return { background: "#396366", color: "white", fontWeight: "bold", fontSize: "1.15em", textAlign: "center" };
-    if (i === 2) return { background: "#44777b", color: "white", fontWeight: "bold", fontSize: "1.15em", textAlign: "center" };
+    if (i === 0) return { background: "#f6c344", color: "#0a0e1a", fontWeight: "bold", fontSize: "1.25em", textAlign: "center" };
+    if (i === 1) return { background: "#2b3a63", color: "white", fontWeight: "bold", fontSize: "1.15em", textAlign: "center" };
+    if (i === 2) return { background: "#1f2a4a", color: "white", fontWeight: "bold", fontSize: "1.15em", textAlign: "center" };
     return { textAlign: "center" };
   }
 
@@ -660,8 +661,9 @@ export default function Clasificacion() {
   }
 
   return (
-    <div id="top" className="container mt-4">
-      <h2 className="text-center">🎖️ Clasificación</h2>
+    <div id="top" className="app-dark-shell">
+    <div className="container mt-4 pb-5">
+      <h2 className="text-center font-extrabold text-white text-3xl mb-4">🎖️ Clasificación</h2>
 
       {/* Menú de accesos directos */}
       <AccesosDirectos />
@@ -676,7 +678,7 @@ export default function Clasificacion() {
       </div>
 
       {/* --- SELECTOR DE JORNADA --- */}
-      <div className="mb-4 text-center">
+      <div className="mb-4 text-center rounded-xl2 border border-white/10 bg-ink-850 p-4">
         <div className="d-flex flex-wrap justify-content-center gap-3 align-items-center">
           <div>
             <label className="form-label fw-bold">Selecciona Jornada:</label>
@@ -750,8 +752,9 @@ export default function Clasificacion() {
         <div className="text-center mb-4">
           <div className="d-flex justify-content-center gap-3 flex-wrap">
             {/* Botón Calcular Ganadores Jornada */}
-            <button
-              className="btn btn-success btn-lg px-4"
+            <Button
+              variant="success"
+              size="lg"
               onClick={calcularGanadoresJornada}
               disabled={calculandoGanadores}
             >
@@ -763,11 +766,12 @@ export default function Clasificacion() {
               ) : (
                 '🏆 Calcular Ganadores Jornada'
               )}
-            </button>
+            </Button>
 
             {/* Botón Ganador Ranking Acumulado */}
-            <button
-              className="btn btn-warning text-dark fw-bold btn-lg px-4"
+            <Button
+              variant="gold"
+              size="lg"
               onClick={calcularGanadoresAcumulado}
               disabled={calculandoGanadoresAcumulado}
             >
@@ -779,7 +783,7 @@ export default function Clasificacion() {
               ) : (
                 <>👑 Ganador Ranking Acumulado</>
               )}
-            </button>
+            </Button>
 
           </div>
           <p className="text-muted mt-2 mb-0">
@@ -1308,9 +1312,9 @@ export default function Clasificacion() {
         <table className="table table-bordered text-center" style={{ marginBottom: "2rem" }}>
           <thead>
             <tr>
-              <th style={{ background: "#305496", color: "white", textAlign: "center" }}>Posición</th>
-              <th style={{ background: "#305496", color: "white", textAlign: "center" }}>Jugador</th>
-              <th style={{ background: "#305496", color: "white", textAlign: "center" }}>Puntaje</th>
+              <th style={{ background: "#161f3b", color: "white", textAlign: "center" }}>Posición</th>
+              <th style={{ background: "#161f3b", color: "white", textAlign: "center" }}>Jugador</th>
+              <th style={{ background: "#161f3b", color: "white", textAlign: "center" }}>Puntaje</th>
             </tr>
           </thead>
           <tbody>
@@ -1353,9 +1357,9 @@ export default function Clasificacion() {
         <table className="table table-bordered text-center" style={{ marginBottom: "2rem" }}>
           <thead>
             <tr>
-              <th style={{ background: "#4c929c", color: "white", textAlign: "center" }}>Posición</th>
-              <th style={{ background: "#4c929c", color: "white", textAlign: "center" }}>Jugador</th>
-              <th style={{ background: "#4c929c", color: "white", textAlign: "center" }}>Puntaje Total</th>
+              <th style={{ background: "#161f3b", color: "white", textAlign: "center" }}>Posición</th>
+              <th style={{ background: "#161f3b", color: "white", textAlign: "center" }}>Jugador</th>
+              <th style={{ background: "#161f3b", color: "white", textAlign: "center" }}>Puntaje Total</th>
             </tr>
           </thead>
           <tbody>
@@ -1465,6 +1469,7 @@ export default function Clasificacion() {
           </div>
         </div>
       )}
+    </div>
     </div>
   );
 }
