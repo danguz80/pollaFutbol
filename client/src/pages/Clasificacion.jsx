@@ -502,15 +502,15 @@ export default function Clasificacion() {
 
   // Estilos de ranking
   function getJornadaCellStyle(i) {
-    if (i === 0) return { background: "#7c5cff", color: "white", fontWeight: "bold", fontSize: "1.25em", textAlign: "center" };
-    if (i === 1) return { background: "#2b3a63", color: "white", fontWeight: "bold", fontSize: "1.15em", textAlign: "center" };
-    if (i === 2) return { background: "#1f2a4a", color: "white", fontWeight: "bold", fontSize: "1.15em", textAlign: "center" };
+    if (i === 0) return { background: "#ffd400", color: "#0b0b0b", fontWeight: "bold", fontSize: "1.25em", textAlign: "center" };
+    if (i === 1) return { background: "#0b0b0b", color: "white", fontWeight: "bold", fontSize: "1.15em", textAlign: "center" };
+    if (i === 2) return { background: "#5fc12e", color: "#0b0b0b", fontWeight: "bold", fontSize: "1.15em", textAlign: "center" };
     return { textAlign: "center" };
   }
   function getAcumuladoCellStyle(i) {
-    if (i === 0) return { background: "#f6c344", color: "#0a0e1a", fontWeight: "bold", fontSize: "1.25em", textAlign: "center" };
-    if (i === 1) return { background: "#2b3a63", color: "white", fontWeight: "bold", fontSize: "1.15em", textAlign: "center" };
-    if (i === 2) return { background: "#1f2a4a", color: "white", fontWeight: "bold", fontSize: "1.15em", textAlign: "center" };
+    if (i === 0) return { background: "#ffd400", color: "#0b0b0b", fontWeight: "bold", fontSize: "1.25em", textAlign: "center" };
+    if (i === 1) return { background: "#0b0b0b", color: "white", fontWeight: "bold", fontSize: "1.15em", textAlign: "center" };
+    if (i === 2) return { background: "#5fc12e", color: "#0b0b0b", fontWeight: "bold", fontSize: "1.15em", textAlign: "center" };
     return { textAlign: "center" };
   }
 
@@ -663,7 +663,7 @@ export default function Clasificacion() {
   return (
     <div id="top" className="app-dark-shell">
     <div className="container mt-4 pb-5">
-      <h2 className="text-center font-extrabold text-white text-3xl mb-4">🎖️ Clasificación</h2>
+      <h2 className="text-center font-extrabold text-ink-950 text-3xl mb-4">🎖️ Clasificación</h2>
 
       {/* Menú de accesos directos */}
       <AccesosDirectos />
@@ -678,7 +678,7 @@ export default function Clasificacion() {
       </div>
 
       {/* --- SELECTOR DE JORNADA --- */}
-      <div className="mb-4 text-center rounded-xl2 border border-white/10 bg-ink-850 p-4">
+      <div className="mb-4 text-center rounded-xl2 border-2 border-ink-950 bg-ink-paper p-4 shadow-cardSm">
         <div className="d-flex flex-wrap justify-content-center gap-3 align-items-center">
           <div>
             <label className="form-label fw-bold">Selecciona Jornada:</label>
@@ -1312,9 +1312,9 @@ export default function Clasificacion() {
         <table className="table table-bordered text-center" style={{ marginBottom: "2rem" }}>
           <thead>
             <tr>
-              <th style={{ background: "#161f3b", color: "white", textAlign: "center" }}>Posición</th>
-              <th style={{ background: "#161f3b", color: "white", textAlign: "center" }}>Jugador</th>
-              <th style={{ background: "#161f3b", color: "white", textAlign: "center" }}>Puntaje</th>
+              <th style={{ background: "#0b0b0b", color: "white", textAlign: "center" }}>Posición</th>
+              <th style={{ background: "#0b0b0b", color: "white", textAlign: "center" }}>Jugador</th>
+              <th style={{ background: "#0b0b0b", color: "white", textAlign: "center" }}>Puntaje</th>
             </tr>
           </thead>
           <tbody>
@@ -1357,9 +1357,9 @@ export default function Clasificacion() {
         <table className="table table-bordered text-center" style={{ marginBottom: "2rem" }}>
           <thead>
             <tr>
-              <th style={{ background: "#161f3b", color: "white", textAlign: "center" }}>Posición</th>
-              <th style={{ background: "#161f3b", color: "white", textAlign: "center" }}>Jugador</th>
-              <th style={{ background: "#161f3b", color: "white", textAlign: "center" }}>Puntaje Total</th>
+              <th style={{ background: "#0b0b0b", color: "white", textAlign: "center" }}>Posición</th>
+              <th style={{ background: "#0b0b0b", color: "white", textAlign: "center" }}>Jugador</th>
+              <th style={{ background: "#0b0b0b", color: "white", textAlign: "center" }}>Puntaje Total</th>
             </tr>
           </thead>
           <tbody>

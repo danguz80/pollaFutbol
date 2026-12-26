@@ -383,7 +383,7 @@ export default function Home() {
         return (
             <Card className="mb-4">
                 <CardBody>
-                    <h4 className="text-center font-bold text-white mb-4">{emoji} {title}</h4>
+                    <h4 className="text-center font-bold text-ink-950 mb-4">{emoji} {title}</h4>
                     <div className="flex justify-center gap-4 sm:gap-8 flex-wrap">
                         {top3.map((p, idx) => {
                             // Manejar diferentes estructuras de datos
@@ -396,8 +396,8 @@ export default function Home() {
                                     <div className={`mx-auto mb-2 flex items-center justify-center rounded-full bg-gradient-to-br ${medalColors[idx]} w-16 h-16 p-1`}>
                                         <Avatar nombre={usuarioNombre} foto={fotoPerfilMap[usuarioNombre]} size={58} />
                                     </div>
-                                    <div className="font-bold text-white">{usuarioNombre}</div>
-                                    <div className="text-slate-400 text-sm">{puntaje} pts</div>
+                                    <div className="font-bold text-ink-950">{usuarioNombre}</div>
+                                    <div className="text-ink-950/60 text-sm">{puntaje} pts</div>
                                     <div className="text-gold-400 font-extrabold text-lg">{idx + 1}°</div>
                                 </div>
                             );
@@ -411,7 +411,7 @@ export default function Home() {
     return (
         <div className="app-dark-shell">
         <div className="max-w-6xl mx-auto px-4 py-8 text-center">
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-white mb-6">
+            <h1 className="text-3xl sm:text-4xl font-extrabold text-ink-950 mb-6">
                 🏠 Bienvenido a Polla de Torneos
             </h1>
 
@@ -503,10 +503,10 @@ export default function Home() {
                             {mostrarAdmin && (
                                 <Card className="mt-4 text-left" style={{ maxWidth: 1400, margin: '20px auto' }}>
                                     <CardBody>
-                                        <h3 className="text-xl font-bold text-white mb-3">👥 Gestión de Usuarios</h3>
+                                        <h3 className="text-xl font-bold text-ink-950 mb-3">👥 Gestión de Usuarios</h3>
 
                                         {/* Leyenda */}
-                                        <div className="rounded-lg bg-accent-500/10 border border-accent-500/30 text-slate-200 text-sm p-3 mb-3">
+                                        <div className="rounded-lg bg-accent-500/15 border-2 border-ink-950 text-ink-950/80 text-sm p-3 mb-3">
                                             <strong className="text-accent-400">📋 Instrucciones:</strong> Haz clic en "✏️" para editar un usuario.
                                             Marca los checkboxes para activar/desactivar al usuario en cada competición específica.
                                             <br/>
@@ -536,12 +536,12 @@ export default function Home() {
                                         </div>
 
                                         {/* Formulario para crear nuevo usuario */}
-                                        <div className="mb-4 p-3 rounded-lg border border-white/10 bg-white/5">
-                                            <h5 className="font-bold text-white mb-2">➕ Crear Nuevo Usuario</h5>
+                                        <div className="mb-4 p-3 rounded-lg border border-ink-950/15 bg-black/5">
+                                            <h5 className="font-bold text-ink-950 mb-2">➕ Crear Nuevo Usuario</h5>
                                             <form onSubmit={handleCrearUsuario} className="grid grid-cols-1 sm:grid-cols-5 gap-2">
                                                 <input
                                                     type="text"
-                                                    className="col-span-1 sm:col-span-1 rounded-lg bg-ink-900 border border-white/15 px-3 py-2 text-sm text-white placeholder:text-slate-500"
+                                                    className="col-span-1 sm:col-span-1 rounded-lg bg-white border border-ink-950/25 px-3 py-2 text-sm text-ink-950 placeholder:text-ink-950/40"
                                                     placeholder="Nombre"
                                                     value={formNuevo.nombre}
                                                     onChange={(e) => setFormNuevo({...formNuevo, nombre: e.target.value})}
@@ -549,7 +549,7 @@ export default function Home() {
                                                 />
                                                 <input
                                                     type="email"
-                                                    className="rounded-lg bg-ink-900 border border-white/15 px-3 py-2 text-sm text-white placeholder:text-slate-500"
+                                                    className="rounded-lg bg-white border border-ink-950/25 px-3 py-2 text-sm text-ink-950 placeholder:text-ink-950/40"
                                                     placeholder="Email"
                                                     value={formNuevo.email}
                                                     onChange={(e) => setFormNuevo({...formNuevo, email: e.target.value})}
@@ -557,14 +557,14 @@ export default function Home() {
                                                 />
                                                 <input
                                                     type="password"
-                                                    className="rounded-lg bg-ink-900 border border-white/15 px-3 py-2 text-sm text-white placeholder:text-slate-500"
+                                                    className="rounded-lg bg-white border border-ink-950/25 px-3 py-2 text-sm text-ink-950 placeholder:text-ink-950/40"
                                                     placeholder="Contraseña"
                                                     value={formNuevo.password}
                                                     onChange={(e) => setFormNuevo({...formNuevo, password: e.target.value})}
                                                     required
                                                 />
                                                 <select
-                                                    className="rounded-lg bg-ink-900 border border-white/15 px-3 py-2 text-sm text-white"
+                                                    className="rounded-lg bg-white border border-ink-950/25 px-3 py-2 text-sm text-ink-950"
                                                     value={formNuevo.rol}
                                                     onChange={(e) => setFormNuevo({...formNuevo, rol: e.target.value})}
                                                 >
@@ -579,8 +579,8 @@ export default function Home() {
                                         </div>
 
                                         {/* Tabla de usuarios */}
-                                        <div className="overflow-x-auto rounded-lg border border-white/10">
-                                            <table className="w-full text-sm text-slate-200">
+                                        <div className="overflow-x-auto rounded-lg border border-ink-950/15">
+                                            <table className="w-full text-sm text-ink-950/80">
                                                 <thead className="bg-ink-950 text-white">
                                                     <tr>
                                                         <th className="p-2 text-left">ID</th>
@@ -601,14 +601,14 @@ export default function Home() {
                                                     {modoEdicionMasiva ? (
                                                         // Modo edición masiva - todos los usuarios editables
                                                         usuariosEditandoMasivo.map((u, index) => (
-                                                            <tr key={u.id} className="bg-accent-500/10">
+                                                            <tr key={u.id} className="bg-accent-500/15">
                                                                 <td className="p-2">{u.id}</td>
                                                                 <td className="p-2">
                                                                     <div className="flex flex-col items-center gap-1">
                                                                         <Avatar nombre={u.nombre} foto={u.foto_perfil} size={36} />
                                                                         <input
                                                                             type="text"
-                                                                            className="w-28 rounded bg-ink-900 border border-white/15 px-2 py-1 text-xs text-white"
+                                                                            className="w-28 rounded bg-white border border-ink-950/25 px-2 py-1 text-xs text-ink-950"
                                                                             placeholder="nombre_foto.jpg"
                                                                             value={u.foto_perfil || ''}
                                                                             onChange={(e) => handleCambioMasivo(index, 'foto_perfil', e.target.value)}
@@ -618,7 +618,7 @@ export default function Home() {
                                                                 <td className="p-2">
                                                                     <input
                                                                         type="text"
-                                                                        className="w-full rounded bg-ink-900 border border-white/15 px-2 py-1 text-white"
+                                                                        className="w-full rounded bg-white border border-ink-950/25 px-2 py-1 text-ink-950"
                                                                         value={u.nombre}
                                                                         onChange={(e) => handleCambioMasivo(index, 'nombre', e.target.value)}
                                                                     />
@@ -626,14 +626,14 @@ export default function Home() {
                                                                 <td className="p-2">
                                                                     <input
                                                                         type="email"
-                                                                        className="w-full rounded bg-ink-900 border border-white/15 px-2 py-1 text-white"
+                                                                        className="w-full rounded bg-white border border-ink-950/25 px-2 py-1 text-ink-950"
                                                                         value={u.email}
                                                                         onChange={(e) => handleCambioMasivo(index, 'email', e.target.value)}
                                                                     />
                                                                 </td>
                                                                 <td className="p-2">
                                                                     <select
-                                                                        className="rounded bg-ink-900 border border-white/15 px-2 py-1 text-white"
+                                                                        className="rounded bg-white border border-ink-950/25 px-2 py-1 text-ink-950"
                                                                         value={u.rol}
                                                                         onChange={(e) => handleCambioMasivo(index, 'rol', e.target.value)}
                                                                     >
@@ -685,7 +685,7 @@ export default function Home() {
                                                                     />
                                                                 </td>
                                                                 <td className="p-2 text-center">
-                                                                    <span className="text-slate-400 text-xs">Edición masiva</span>
+                                                                    <span className="text-ink-950/60 text-xs">Edición masiva</span>
                                                                 </td>
                                                             </tr>
                                                         ))
@@ -701,7 +701,7 @@ export default function Home() {
                                                                         <Avatar nombre={usuarioEditando.nombre} foto={usuarioEditando.foto_perfil} size={36} />
                                                                         <input
                                                                             type="text"
-                                                                            className="w-28 rounded bg-ink-900 border border-white/15 px-2 py-1 text-xs text-white"
+                                                                            className="w-28 rounded bg-white border border-ink-950/25 px-2 py-1 text-xs text-ink-950"
                                                                             placeholder="nombre_foto.jpg"
                                                                             value={usuarioEditando.foto_perfil || ''}
                                                                             onChange={(e) => setUsuarioEditando({...usuarioEditando, foto_perfil: e.target.value})}
@@ -711,7 +711,7 @@ export default function Home() {
                                                                 <td className="p-2">
                                                                     <input
                                                                         type="text"
-                                                                        className="w-full rounded bg-ink-900 border border-white/15 px-2 py-1 text-white"
+                                                                        className="w-full rounded bg-white border border-ink-950/25 px-2 py-1 text-ink-950"
                                                                         value={usuarioEditando.nombre}
                                                                         onChange={(e) => setUsuarioEditando({...usuarioEditando, nombre: e.target.value})}
                                                                     />
@@ -719,14 +719,14 @@ export default function Home() {
                                                                 <td className="p-2">
                                                                     <input
                                                                         type="email"
-                                                                        className="w-full rounded bg-ink-900 border border-white/15 px-2 py-1 text-white"
+                                                                        className="w-full rounded bg-white border border-ink-950/25 px-2 py-1 text-ink-950"
                                                                         value={usuarioEditando.email}
                                                                         onChange={(e) => setUsuarioEditando({...usuarioEditando, email: e.target.value})}
                                                                     />
                                                                 </td>
                                                                 <td className="p-2">
                                                                     <select
-                                                                        className="rounded bg-ink-900 border border-white/15 px-2 py-1 text-white"
+                                                                        className="rounded bg-white border border-ink-950/25 px-2 py-1 text-ink-950"
                                                                         value={usuarioEditando.rol}
                                                                         onChange={(e) => setUsuarioEditando({...usuarioEditando, rol: e.target.value})}
                                                                     >
@@ -788,15 +788,15 @@ export default function Home() {
                                                             </tr>
                                                         ) : (
                                                             // Modo vista
-                                                            <tr key={u.id} className="hover:bg-white/5">
+                                                            <tr key={u.id} className="hover:bg-black/5">
                                                                 <td className="p-2">{u.id}</td>
                                                                 <td className="p-2">
                                                                     <div className="flex justify-center">
                                                                         <Avatar nombre={u.nombre} foto={u.foto_perfil} size={36} />
                                                                     </div>
                                                                 </td>
-                                                                <td className="p-2 font-semibold text-white">{u.nombre}</td>
-                                                                <td className="p-2 text-xs text-slate-400">{u.email}</td>
+                                                                <td className="p-2 font-semibold text-ink-950">{u.nombre}</td>
+                                                                <td className="p-2 text-xs text-ink-950/60">{u.email}</td>
                                                                 <td className="p-2 text-center">
                                                                     <Badge variant={u.rol === 'admin' ? 'lose' : 'accent'}>{u.rol}</Badge>
                                                                 </td>
@@ -850,7 +850,7 @@ export default function Home() {
             {/* Si no hay usuario logueado, mostrar opciones de registro/login */}
             {!usuario && (
                 <div className="mt-6">
-                    <p className="text-slate-300 mb-3">Para participar, debes estar registrado.</p>
+                    <p className="text-ink-950/70 mb-3">Para participar, debes estar registrado.</p>
                     <div className="flex justify-center gap-3">
                         <Button variant="primary" onClick={() => navigate("/register")}>
                             Registrarse

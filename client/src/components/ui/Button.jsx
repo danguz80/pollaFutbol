@@ -1,10 +1,10 @@
 const VARIANTS = {
-  primary: "bg-accent-500 hover:bg-accent-600 text-white shadow shadow-accent-900/30",
-  gold: "bg-gold-500 hover:bg-gold-400 text-ink-950 font-bold",
-  outline: "bg-transparent border border-white/15 text-slate-200 hover:bg-white/5",
-  danger: "bg-lose-500 hover:bg-red-600 text-white",
-  success: "bg-win-500 hover:bg-green-600 text-white",
-  ghost: "bg-transparent text-accent-400 hover:bg-accent-500/10",
+  primary: "bg-ink-950 hover:bg-black text-white",
+  gold: "bg-accent-500 hover:bg-accent-400 text-ink-950",
+  outline: "bg-white text-ink-950 hover:bg-ink-cream",
+  danger: "bg-lose-500 hover:bg-lose-600 text-white",
+  success: "bg-win-500 hover:bg-win-600 text-white",
+  ghost: "bg-transparent text-ink-950 hover:bg-black/5 shadow-none border-transparent",
 };
 
 const SIZES = {
@@ -24,7 +24,7 @@ export default function Button({
   return (
     <button
       disabled={disabled}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${VARIANTS[variant] || VARIANTS.primary} ${SIZES[size] || SIZES.md} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-xl2 font-extrabold border-2 border-ink-950 shadow-cardSm transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-50 disabled:cursor-not-allowed disabled:active:translate-x-0 disabled:active:translate-y-0 disabled:active:shadow-cardSm ${VARIANTS[variant] || VARIANTS.primary} ${SIZES[size] || SIZES.md} ${className}`}
       {...props}
     >
       {children}

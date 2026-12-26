@@ -4,10 +4,10 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import NotificacionesCampana from "./NotificacionesCampana";
 
 const navLinkClass = ({ isActive }) =>
-  `px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+  `px-3 py-1.5 rounded-full text-sm font-extrabold border-2 transition-colors ${
     isActive
-      ? "bg-accent/15 text-accent-400"
-      : "text-slate-300 hover:text-white hover:bg-white/5"
+      ? "bg-accent-500 border-ink-950 text-ink-950"
+      : "border-transparent text-ink-950 hover:bg-black/5"
   }`;
 
 export default function NavigationBar() {
@@ -27,19 +27,19 @@ export default function NavigationBar() {
   const cerrarMenu = () => setMenuAbierto(false);
 
   return (
-    <header className="sticky top-0 z-50 bg-ink-950/95 backdrop-blur border-b border-white/10 text-white">
+    <header className="sticky top-0 z-50 bg-ink-paper border-b-2 border-ink-950 text-ink-950">
       <div className="mx-auto max-w-7xl px-4">
         <div className="flex items-center justify-between h-16 gap-3">
           <Link
             to="/"
             onClick={cerrarMenu}
-            className="flex items-center gap-2 font-extrabold text-lg tracking-tight shrink-0"
+            className="flex items-center gap-2 font-extrabold text-lg tracking-tight shrink-0 text-ink-950"
           >
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-accent-500 to-accent-700 shadow-glow">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-accent-500 border-2 border-ink-950">
               ⚽
             </span>
             <span className="hidden sm:inline">
-              Polla<span className="text-accent-400">Futbol</span>
+              Polla<span className="bg-ink-950 text-white px-1 rounded">Futbol</span>
             </span>
           </Link>
 
@@ -68,10 +68,10 @@ export default function NavigationBar() {
             {usuario ? (
               <>
                 <NotificacionesCampana />
-                <span className="text-sm text-slate-300">👤 {usuario.nombre}</span>
+                <span className="text-sm font-bold text-ink-950">👤 {usuario.nombre}</span>
                 <button
                   onClick={handleLogout}
-                  className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-white/5 hover:bg-white/10 text-slate-200 transition-colors"
+                  className="px-3 py-1.5 rounded-full text-sm font-extrabold border-2 border-ink-950 bg-white hover:bg-ink-cream text-ink-950 transition-colors"
                 >
                   Cerrar sesión
                 </button>
@@ -80,13 +80,13 @@ export default function NavigationBar() {
               <>
                 <Link
                   to="/login"
-                  className="px-3 py-1.5 rounded-lg text-sm font-semibold text-slate-200 hover:bg-white/5 transition-colors"
+                  className="px-3 py-1.5 rounded-full text-sm font-extrabold text-ink-950 hover:bg-black/5 transition-colors"
                 >
                   Iniciar sesión
                 </Link>
                 <Link
                   to="/register"
-                  className="px-4 py-1.5 rounded-lg text-sm font-bold bg-gold-500 text-ink-950 hover:bg-gold-400 transition-colors shadow"
+                  className="px-4 py-1.5 rounded-full text-sm font-extrabold bg-ink-950 text-white border-2 border-ink-950 hover:bg-black transition-colors shadow-cardSm"
                 >
                   Registrarse
                 </Link>
@@ -100,15 +100,15 @@ export default function NavigationBar() {
             <button
               aria-label="Abrir menú"
               onClick={() => setMenuAbierto((v) => !v)}
-              className="inline-flex items-center justify-center h-10 w-10 rounded-lg bg-white/5 hover:bg-white/10 text-white transition-colors"
+              className="inline-flex items-center justify-center h-10 w-10 rounded-full bg-white border-2 border-ink-950 text-ink-950 transition-colors"
             >
               <span className="sr-only">Menú</span>
               {menuAbierto ? (
-                <svg className="w-[22px] h-[22px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg className="w-[20px] h-[20px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
                 </svg>
               ) : (
-                <svg className="w-[22px] h-[22px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg className="w-[20px] h-[20px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
                 </svg>
               )}
@@ -119,7 +119,7 @@ export default function NavigationBar() {
 
       {/* Mobile menu */}
       {menuAbierto && (
-        <div className="lg:hidden border-t border-white/10 bg-ink-950">
+        <div className="lg:hidden border-t-2 border-ink-950 bg-ink-paper">
           <nav className="flex flex-col gap-1 px-4 py-3">
             <NavLink to="/" end className={navLinkClass} onClick={cerrarMenu}>
               Inicio
@@ -137,13 +137,13 @@ export default function NavigationBar() {
                 💰 Tesorería
               </NavLink>
             )}
-            <div className="h-px bg-white/10 my-2" />
+            <div className="h-0.5 bg-ink-950/15 my-2 rounded-full" />
             {usuario ? (
               <>
-                <span className="px-3 py-1 text-sm text-slate-400">👤 {usuario.nombre}</span>
+                <span className="px-3 py-1 text-sm font-bold text-ink-950/70">👤 {usuario.nombre}</span>
                 <button
                   onClick={handleLogout}
-                  className="text-left px-3 py-2 rounded-lg text-sm font-semibold bg-white/5 hover:bg-white/10 text-slate-200 transition-colors"
+                  className="text-left px-3 py-2 rounded-full text-sm font-extrabold border-2 border-ink-950 bg-white hover:bg-ink-cream text-ink-950 transition-colors"
                 >
                   Cerrar sesión
                 </button>
@@ -156,7 +156,7 @@ export default function NavigationBar() {
                 <NavLink
                   to="/register"
                   onClick={cerrarMenu}
-                  className="px-3 py-2 rounded-lg text-sm font-bold bg-gold-500 text-ink-950 text-center"
+                  className="px-3 py-2 rounded-full text-sm font-extrabold bg-ink-950 text-white border-2 border-ink-950 text-center"
                 >
                   Registrarse
                 </NavLink>

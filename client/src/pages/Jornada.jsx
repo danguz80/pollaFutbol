@@ -507,7 +507,7 @@ export default function Jornada() {
     <div className="app-dark-shell">
     <div className="container mt-4 pb-5">
       <div className="d-flex justify-content-between align-items-center mb-3">
-        <h2 className="font-extrabold text-white">📅 Ingresar Pronósticos</h2>
+        <h2 className="font-extrabold text-ink-950">📅 Ingresar Pronósticos</h2>
         <button
           className="btn btn-info btn-sm"
           onClick={() => navigate('/resumen-jornada')}
