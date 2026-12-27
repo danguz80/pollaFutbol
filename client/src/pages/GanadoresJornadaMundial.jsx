@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import NavegacionMundial from '../components/NavegacionMundial';
+import { TEMPORADA_ACTUAL } from '../utils/temporada';
 
 const isMobile = window.innerWidth <= 480;
 
@@ -219,7 +220,7 @@ export default function GanadoresJornadaMundial() {
     <div className="app-dark-shell">
     <div className="container mt-4 pb-5">
       <div className="text-center mb-4">
-        <h1 className="display-5 fw-bold" style={{ color: '#0d6efd' }}>🌍 Mundial 2026</h1>
+        <h1 className="display-5 fw-bold" style={{ color: '#0d6efd' }}>🌍 Mundial {TEMPORADA_ACTUAL}</h1>
         <p className="text-muted">Ganadores por Jornada</p>
       </div>
 

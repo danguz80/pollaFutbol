@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { getMundialLogoPorNombre } from '../../utils/mundialLogos';
+import { TEMPORADA_ACTUAL } from '../../utils/temporada';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -480,7 +481,7 @@ export default function AdminMundialFixture() {
       {/* Header */}
       <div className="mb-4">
         <div className="d-flex justify-content-between align-items-center mb-3">
-          <h2>🌍 Generador de Fixture - Mundial 2026</h2>
+          <h2>🌍 Generador de Fixture - Mundial {TEMPORADA_ACTUAL}</h2>
           <div className="d-flex gap-2">
             <button 
               className="btn btn-success"

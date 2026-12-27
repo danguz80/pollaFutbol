@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { getMundialLogoPorNombre } from '../../utils/mundialLogos';
+import { TEMPORADA_ACTUAL } from '../../utils/temporada';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -482,7 +483,7 @@ export default function AdminMundialResultados() {
 
   const calcularPuntajes = async () => {
     if (!jornadaSeleccionada) return;
-    if (!confirm(`¿Calcular puntajes de la jornada ${jornadaSeleccionada} del Mundial 2026?`)) return;
+    if (!confirm(`¿Calcular puntajes de la jornada ${jornadaSeleccionada} del Mundial ${TEMPORADA_ACTUAL}?`)) return;
     
     try {
       const token = localStorage.getItem('token');
@@ -591,7 +592,7 @@ export default function AdminMundialResultados() {
 
   const calcularGanadoresJornada = async () => {
     if (!jornadaSeleccionada) return;
-    if (!confirm(`¿Calcular ganadores de la jornada ${jornadaSeleccionada} del Mundial 2026?\n\nEsto determinará quién ganó esta jornada.`)) return;
+    if (!confirm(`¿Calcular ganadores de la jornada ${jornadaSeleccionada} del Mundial ${TEMPORADA_ACTUAL}?\n\nEsto determinará quién ganó esta jornada.`)) return;
 
     try {
       const token = localStorage.getItem('token');
@@ -666,7 +667,7 @@ export default function AdminMundialResultados() {
     <div className="container mt-4 pb-5">
       <div className="mb-4">
         <div className="d-flex justify-content-between align-items-center mb-3">
-          <h2>⚽ Resultados y Jornadas - Mundial 2026</h2>
+          <h2>⚽ Resultados y Jornadas - Mundial {TEMPORADA_ACTUAL}</h2>
           <div className="d-flex gap-2">
             <button 
               className="btn btn-primary"
@@ -1297,7 +1298,7 @@ export default function AdminMundialResultados() {
           <div className="modal-dialog modal-dialog-centered" style={{ position:'relative', zIndex:1062, maxWidth:'520px' }}>
             <div className="modal-content border-0" style={{ overflow:'hidden', borderRadius:'1rem', border:'3px solid #ffd700' }}>
               <div className="modal-header border-0 justify-content-center py-3" style={{ background:'linear-gradient(135deg,#1a237e,#0d3b8e)' }}>
-                <h3 className="modal-title fw-bold text-white text-center">🌍 Campeones del Mundial 2026 🌍</h3>
+                <h3 className="modal-title fw-bold text-white text-center">🌍 Campeones del Mundial {TEMPORADA_ACTUAL} 🌍</h3>
               </div>
               <div className="modal-body py-4" style={{ background:'linear-gradient(160deg,#e8f0fe,#fff,#dff0ff)' }}>
                 {[

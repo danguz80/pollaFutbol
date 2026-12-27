@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { TEMPORADA_ACTUAL } from '../../utils/temporada';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -10,7 +11,7 @@ export default function AdminMundialGestion() {
   const [loadingEliminar, setLoadingEliminar] = useState(false);
   const [respaldoExiste, setRespaldoExiste] = useState(false);
   const [estadisticas, setEstadisticas] = useState(null);
-  const [temporada, setTemporada] = useState(2026);
+  const [temporada, setTemporada] = useState(TEMPORADA_ACTUAL);
 
   useEffect(() => {
     verificarRespaldo();
@@ -88,7 +89,7 @@ export default function AdminMundialGestion() {
     }
 
     const confirmacion = window.prompt(
-      `⚠️ ADVERTENCIA: Esta acción eliminará todos los datos del Mundial 2026.\n\n` +
+      `⚠️ ADVERTENCIA: Esta acción eliminará todos los datos del Mundial ${temporada}.\n\n` +
       `Los ganadores se guardarán en Rankings Históricos bajo la temporada ${temporada}.\n\n` +
       'Se eliminarán:\n' +
       '- Todas las jornadas\n' +
@@ -132,7 +133,7 @@ export default function AdminMundialGestion() {
     <div className="container mt-4 pb-5">
       <div className="mb-4">
         <div className="d-flex justify-content-between align-items-center mb-3">
-          <h2>🔧 Gestión y Respaldo - Mundial 2026</h2>
+          <h2>🔧 Gestión y Respaldo - Mundial {TEMPORADA_ACTUAL}</h2>
           <div className="d-flex gap-2">
             <button 
               className="btn btn-primary"
@@ -234,7 +235,7 @@ export default function AdminMundialGestion() {
                   className="form-control"
                   value={temporada}
                   onChange={(e) => setTemporada(Number(e.target.value))}
-                  min="2026"
+                  min={TEMPORADA_ACTUAL}
                   max="2030"
                 />
               </div>
@@ -264,7 +265,7 @@ export default function AdminMundialGestion() {
                 ⚠️ ACCIÓN IRREVERSIBLE
               </p>
               <p>
-                Elimina TODOS los datos del Mundial 2026 (jornadas, partidos, equipos, pronósticos).
+                Elimina TODOS los datos del Mundial {TEMPORADA_ACTUAL} (jornadas, partidos, equipos, pronósticos).
                 Los ganadores deben estar respaldados en Rankings Históricos.
               </p>
               {!respaldoExiste && (

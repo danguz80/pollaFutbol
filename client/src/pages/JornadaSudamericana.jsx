@@ -4,6 +4,7 @@ import axios from "axios";
 import NavegacionSudamericana from '../components/NavegacionSudamericana';
 import TablasPosicionesSudamericana from '../components/TablasPosicionesSudamericana';
 import { LogoEquipo } from '../utils/sudamericanaLogos.jsx';
+import { TEMPORADA_ACTUAL } from '../utils/temporada';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -463,7 +464,7 @@ export default function JornadaSudamericana() {
     <div className="app-dark-shell">
     <div className="container mt-4 mb-5">
       <div className="text-center mb-4">
-        <h1 className="display-6 fw-bold text-success">🟢 Copa Sudamericana 2026</h1>
+        <h1 className="display-6 fw-bold text-success">🟢 Copa Sudamericana {TEMPORADA_ACTUAL}</h1>
         
         <h2 className="h4 mb-1">Jornada {numero}</h2>
         <p className="text-muted small mb-3">{getSubtitulo(Number(numero))}</p>

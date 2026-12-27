@@ -4,6 +4,7 @@ import axios from 'axios';
 import HeroSection from '../components/HeroSection';
 import CuentaRegresivaMundial from '../components/CuentaRegresivaMundial';
 import NavegacionMundial from '../components/NavegacionMundial';
+import { TEMPORADA_ACTUAL } from '../utils/temporada';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -35,7 +36,7 @@ export default function Mundial() {
     
     // Solo permitir acceso si está explícitamente en true
     if (usuario.activo_mundial !== true) {
-      alert("⚠️ No tienes acceso al Mundial 2026. Contacta al administrador.");
+      alert(`⚠️ No tienes acceso al Mundial ${TEMPORADA_ACTUAL}. Contacta al administrador.`);
       navigate("/");
       return;
     }
@@ -167,7 +168,7 @@ export default function Mundial() {
     <div className="app-dark-shell">
     <div className="container mt-4 pb-5">
       <div className="text-center mb-4">
-        <h1 className="display-5 fw-bold text-ink-950">🌍 Mundial 2026</h1>
+        <h1 className="display-5 fw-bold text-ink-950">🌍 Mundial {TEMPORADA_ACTUAL}</h1>
         <p className="text-muted">La Copa del Mundo en Estados Unidos, México y Canadá</p>
       </div>
 
@@ -359,7 +360,7 @@ export default function Mundial() {
           {jornadas.length === 0 && (
             <div className="alert alert-info text-center">
               <h5>📋 No hay jornadas disponibles</h5>
-              <p className="mb-0">Las jornadas del Mundial 2026 se habilitarán próximamente.</p>
+              <p className="mb-0">Las jornadas del Mundial {TEMPORADA_ACTUAL} se habilitarán próximamente.</p>
             </div>
           )}
         </div>

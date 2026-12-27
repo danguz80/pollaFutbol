@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import CuentaRegresiva from "./CuentaRegresiva";
+import { TEMPORADA_ACTUAL } from "../utils/temporada";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -32,7 +33,7 @@ export default function CuentaRegresivaMundial() {
     <CuentaRegresiva
       fechaCierre={proximaJornada.fecha_cierre}
       numeroJornada={`Jornada ${proximaJornada.numero}`}
-      competencia="Mundial 2026"
+      competencia={`Mundial ${TEMPORADA_ACTUAL}`}
     />
   );
 }

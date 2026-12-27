@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import { getMundialLogoPorNombre } from '../utils/mundialLogos';
+import { TEMPORADA_ACTUAL } from '../utils/temporada';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -36,7 +37,7 @@ export default function JornadaMundial() {
     
     // Solo permitir acceso si está explícitamente en true
     if (usuario.activo_mundial !== true) {
-      alert("⚠️ No tienes acceso para ingresar pronósticos en el Mundial 2026. Contacta al administrador.");
+      alert(`⚠️ No tienes acceso para ingresar pronósticos en el Mundial ${TEMPORADA_ACTUAL}. Contacta al administrador.`);
       navigate("/");
       return;
     }
