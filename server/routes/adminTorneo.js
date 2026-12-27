@@ -66,8 +66,8 @@ router.delete('/eliminar-datos-torneo', verifyToken, authorizeRoles('admin'), as
     const tablasExistentes = await client.query(`
       SELECT table_name 
       FROM information_schema.tables 
-      WHERE table_schema = 'public' 
-      AND table_name IN ('pronosticos', 'ganadores_jornada', 'ganadores_acumulado', 'predicciones_finales', 'prediccion_final_admin', 'partidos', 'jornadas')
+      WHERE table_schema = 'public'
+      AND table_name IN ('pronosticos', 'ganadores_jornada', 'ganadores_acumulado', 'predicciones_finales', 'prediccion_final_admin', 'partidos', 'jornadas', 'tabla_posiciones_puntos')
     `);
     
     const tablas = new Set(tablasExistentes.rows.map(r => r.table_name));
@@ -125,6 +125,16 @@ router.delete('/eliminar-datos-torneo', verifyToken, authorizeRoles('admin'), as
       console.log(`✅ Eliminadas ${jornadasResult.rowCount} jornadas`);
     }
 
+    // 8. Eliminar puntos de aciertos de tabla de posiciones (cálculo automático
+    // 2026, ver GET /api/pronosticos/ranking/general) -- se recalculan desde
+    // cero la próxima vez que el admin presione "Calcular Aciertos de Tabla
+    // de Posiciones" en la nueva temporada.
+    let tablaPosicionesResult = { rowCount: 0 };
+    if (tablas.has('tabla_posiciones_puntos')) {
+      tablaPosicionesResult = await client.query('DELETE FROM tabla_posiciones_puntos RETURNING id');
+      console.log(`✅ Eliminados ${tablaPosicionesResult.rowCount} puntos de tabla de posiciones`);
+    }
+
     await client.query('COMMIT');
 
     const mensaje = `Datos del Torneo Nacional (temporada ${temporada}) eliminados exitosamente:\n\n` +
@@ -134,11 +144,12 @@ router.delete('/eliminar-datos-torneo', verifyToken, authorizeRoles('admin'), as
       `- Ganadores de jornada: ${ganadoresResult.rowCount}\n` +
       `- Ganadores acumulados: ${ganadoresAcumuladoResult.rowCount}\n` +
       `- Predicciones finales (usuarios): ${prediccionesResult.rowCount}\n` +
-      `- Resultados reales cuadro final: ${prediccionAdminResult.rowCount}`;
+      `- Resultados reales cuadro final: ${prediccionAdminResult.rowCount}\n` +
+      `- Puntos de tabla de posiciones: ${tablaPosicionesResult.rowCount}`;
 
     console.log('✅ Eliminación completada exitosamente');
 
-    res.json({ 
+    res.json({
       success: true,
       mensaje,
       eliminados: {
@@ -148,7 +159,8 @@ router.delete('/eliminar-datos-torneo', verifyToken, authorizeRoles('admin'), as
         ganadoresJornada: ganadoresResult.rowCount,
         ganadoresAcumulado: ganadoresAcumuladoResult.rowCount,
         prediccionesFinales: prediccionesResult.rowCount,
-        prediccionAdminCuadroFinal: prediccionAdminResult.rowCount
+        prediccionAdminCuadroFinal: prediccionAdminResult.rowCount,
+        tablaPosicionesPuntos: tablaPosicionesResult.rowCount
       }
     });
 
