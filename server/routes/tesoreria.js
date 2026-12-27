@@ -652,15 +652,20 @@ router.post("/respaldar", ...soloAdminOTesorero, async (req, res) => {
     );
 
     // Solo se respaldan los premios que realmente se entregaron: un premio
-    // nunca entregado (p.ej. acumulado 2°/3° en torneos que no reparten a
-    // esas posiciones, o uno aún pendiente) no es dinero que haya salido, así
-    // que no tiene sentido guardarlo como si fuera un premio histórico.
+    // nunca entregado no es dinero que haya salido, así que no tiene sentido
+    // guardarlo como si fuera un premio histórico. Además, acumulado_2 y
+    // acumulado_3 solo existen como premio real en el Mundial (el único que
+    // reparte al 2° y 3° lugar del acumulado) -- si quedaron marcados como
+    // "entregado" en otro torneo (por error o por costumbre al tildar toda
+    // la lista), igual se excluyen acá para no respaldar un premio que esa
+    // competencia nunca repartió.
     const premiosResult = await client.query(
       `INSERT INTO tesoreria_historico (anio, torneo, tipo, subtipo, usuario_id, usuario_nombre, referencia, monto, estado, fecha)
        SELECT $1, pe.torneo, 'premio', pe.tipo, pe.usuario_id, u.nombre, pe.referencia, COALESCE(pe.monto, 0), pe.entregado, pe.fecha_entrega
        FROM tesoreria_premios_entregados pe
        JOIN usuarios u ON u.id = pe.usuario_id
        WHERE pe.entregado = true
+         AND (pe.tipo NOT IN ('acumulado_2', 'acumulado_3') OR pe.torneo = 'mundial')
        RETURNING id`,
       [anio]
     );
