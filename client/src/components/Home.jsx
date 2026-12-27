@@ -14,12 +14,12 @@ import Badge from "./ui/Badge";
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
 const ACCESOS = [
-  { to: "/campeonato", label: "Campeonato Nacional", emoji: "🏆", variant: "primary" },
-  { to: "/libertadores", label: "Copa Libertadores 2026", emoji: "🔴", variant: "danger" },
-  { to: "/sudamericana", label: "Copa Sudamericana 2026", emoji: "🟢", variant: "success" },
-  { to: "/mundial", label: "Mundial 2026", emoji: "🌍", variant: "outline" },
-  { to: "/ranking-unificado", label: "Ranking Unificado", emoji: "🏅", variant: "gold" },
-  { to: "/ranking-vergonzoso", label: "Ranking de la Vergüenza", emoji: "🙈", variant: "outline" },
+  { to: "/campeonato", label: "Campeonato Nacional", emoji: "🏆", variant: "primary", clave: "campeonato" },
+  { to: "/libertadores", label: "Copa Libertadores 2026", emoji: "🔴", variant: "danger", clave: "libertadores" },
+  { to: "/sudamericana", label: "Copa Sudamericana 2026", emoji: "🟢", variant: "success", clave: "sudamericana" },
+  { to: "/mundial", label: "Mundial 2026", emoji: "🌍", variant: "outline", clave: "mundial" },
+  { to: "/ranking-unificado", label: "Ranking Unificado", emoji: "🏅", variant: "gold", clave: "ranking_unificado" },
+  { to: "/ranking-vergonzoso", label: "Ranking de la Vergüenza", emoji: "🙈", variant: "outline", clave: "ranking_vergonzoso" },
 ];
 
 export default function Home() {
@@ -35,6 +35,7 @@ export default function Home() {
     const [formNuevo, setFormNuevo] = useState({ nombre: '', email: '', password: '', rol: 'jugador' });
     const [modoEdicionMasiva, setModoEdicionMasiva] = useState(false);
     const [usuariosEditandoMasivo, setUsuariosEditandoMasivo] = useState([]);
+    const [homeConfig, setHomeConfig] = useState(null);
 
     // Chequeo rápido si hay usuario logueado en localStorage
     const getUsuario = () => {
@@ -139,6 +140,17 @@ export default function Home() {
             }
         }
     }, []); // Solo ejecutar una vez al montar el componente
+
+    // Config de accesos visibles en el Home (público, aplica estés logueado o no)
+    useEffect(() => {
+        fetch(`${API_BASE_URL}/api/home-config`)
+            .then(res => res.json())
+            .then(data => setHomeConfig(data))
+            .catch(() => setHomeConfig({}));
+    }, []);
+
+    const accesosVisibles = ACCESOS.filter(a => !homeConfig || homeConfig[a.clave] !== false);
+    const mostrarCopaGinoPerez = !homeConfig || homeConfig.copa_gino_perez !== false;
 
     const cargarUsuarios = async () => {
         try {
@@ -416,26 +428,26 @@ export default function Home() {
             </h1>
 
             {/* Botones de acceso directo al campeonato */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
-                {ACCESOS.map((a) => (
+            <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 gap-2 mb-6">
+                {accesosVisibles.map((a) => (
                     <Button
                         key={a.to}
                         variant={a.variant}
                         onClick={() => navigate(a.to)}
-                        className="w-full flex-col py-4 h-full"
+                        className="w-full flex-col py-2 h-full gap-0.5"
                     >
-                        <span className="text-2xl">{a.emoji}</span>
-                        <span className="text-xs sm:text-sm leading-tight">{a.label}</span>
+                        <span className="text-lg">{a.emoji}</span>
+                        <span className="text-[0.65rem] sm:text-xs leading-tight">{a.label}</span>
                     </Button>
                 ))}
-                {usuario && (usuario.activo_copa_gino_perez || usuario.rol === 'admin') && (
+                {usuario && (usuario.activo_copa_gino_perez || usuario.rol === 'admin') && mostrarCopaGinoPerez && (
                     <Button
                         variant="outline"
                         onClick={() => navigate("/copa-gino-perez")}
-                        className="w-full flex-col py-4 h-full"
+                        className="w-full flex-col py-2 h-full gap-0.5"
                     >
-                        <span className="text-2xl">⚽</span>
-                        <span className="text-xs sm:text-sm leading-tight">Copa Gino Pérez</span>
+                        <span className="text-lg">⚽</span>
+                        <span className="text-[0.65rem] sm:text-xs leading-tight">Copa Gino Pérez</span>
                     </Button>
                 )}
             </div>

@@ -34,6 +34,47 @@ export default function AdminPanel() {
   
   const [generandoResumen, setGenerandoResumen] = useState(false);
   const [generandoDiagnostico, setGenerandoDiagnostico] = useState(false);
+  const [homeConfig, setHomeConfig] = useState({});
+  const [guardandoHomeConfig, setGuardandoHomeConfig] = useState(null);
+
+  const TORNEOS_HOME = [
+    { clave: "campeonato", label: "🏆 Campeonato Nacional" },
+    { clave: "libertadores", label: "🔴 Copa Libertadores" },
+    { clave: "sudamericana", label: "🟢 Copa Sudamericana" },
+    { clave: "mundial", label: "🌍 Mundial" },
+    { clave: "ranking_unificado", label: "🏅 Ranking Unificado" },
+    { clave: "ranking_vergonzoso", label: "🙈 Ranking de la Vergüenza" },
+    { clave: "copa_gino_perez", label: "⚽ Copa Gino Pérez" },
+  ];
+
+  useEffect(() => {
+    fetch(`${API_BASE_URL}/api/home-config`)
+      .then((res) => res.json())
+      .then((data) => setHomeConfig(data))
+      .catch(() => setHomeConfig({}));
+  }, []);
+
+  const toggleHomeConfig = async (clave) => {
+    const nuevoValor = !(homeConfig[clave] !== false);
+    setGuardandoHomeConfig(clave);
+    try {
+      const token = localStorage.getItem("token");
+      await fetch(`${API_BASE_URL}/api/home-config/${clave}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ visible: nuevoValor }),
+      });
+      setHomeConfig((prev) => ({ ...prev, [clave]: nuevoValor }));
+    } catch (err) {
+      console.error("Error al actualizar home_config:", err);
+      alert("No se pudo guardar el cambio. Intenta de nuevo.");
+    } finally {
+      setGuardandoHomeConfig(null);
+    }
+  };
 
   // Obtener jornadas al montar
   useEffect(() => {
@@ -379,6 +420,27 @@ export default function AdminPanel() {
         <button onClick={generarDiagnosticoTitulos} className="btn btn-outline-dark" disabled={generandoDiagnostico}>
           {generandoDiagnostico ? "Generando..." : "🔍 Diagnóstico de Títulos"}
         </button>
+      </div>
+
+      {/* Mostrar/ocultar torneos en el Home */}
+      <div className="mb-3 p-3 border rounded bg-light">
+        <h6>👁️ Mostrar/Ocultar en el Home</h6>
+        <small className="text-muted d-block mb-2">
+          Los torneos desmarcados dejan de aparecer como acceso directo en el Home para todos los usuarios (útil cuando una competencia ya terminó).
+        </small>
+        <div className="d-flex gap-3 flex-wrap">
+          {TORNEOS_HOME.map((t) => (
+            <label key={t.clave} className="d-flex align-items-center gap-2" style={{ cursor: "pointer" }}>
+              <input
+                type="checkbox"
+                checked={homeConfig[t.clave] !== false}
+                disabled={guardandoHomeConfig === t.clave}
+                onChange={() => toggleHomeConfig(t.clave)}
+              />
+              {t.label}
+            </label>
+          ))}
+        </div>
       </div>
 
       {/* Fecha de cierre automático */}
