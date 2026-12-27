@@ -47,6 +47,7 @@ export default function RankingVergonzoso() {
   const navigate = useNavigate();
   const [sinTitulo, setSinTitulo] = useState([]);
   const [ultimosLugares, setUltimosLugares] = useState([]);
+  const [disponible, setDisponible] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -57,6 +58,7 @@ export default function RankingVergonzoso() {
         const response = await axios.get(`${API_URL}/api/ranking-unificado/vergonzosa`);
         setSinTitulo(response.data.sinTitulo || []);
         setUltimosLugares(response.data.ultimosLugares || []);
+        setDisponible(response.data.disponible !== false);
         setError('');
       } catch (err) {
         console.error('Error cargando ranking de la vergüenza:', err);
@@ -91,6 +93,11 @@ export default function RankingVergonzoso() {
         </div>
       ) : error ? (
         <div className="alert alert-danger text-center">{error}</div>
+      ) : !disponible ? (
+        <p className="text-center text-muted" style={{ fontStyle: 'italic', marginTop: 20 }}>
+          Este ranking se habilita recién en octubre, cuando ya se jugaron suficientes jornadas
+          como para que el último lugar signifique algo. Vuelve más adelante en la temporada. 🙈
+        </p>
       ) : sinResultados ? (
         <p className="text-center text-muted" style={{ fontStyle: 'italic', marginTop: 20 }}>
           ¡Todos los participantes activos han ganado al menos un título en alguna competencia! 🎉

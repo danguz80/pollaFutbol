@@ -135,8 +135,16 @@ router.get('/actual', async (req, res) => {
 // (titulos.js no la incluye en COMPETENCIAS).
 router.get('/vergonzosa', async (req, res) => {
   try {
+    // Antes de octubre casi no hay jornadas jugadas (o la temporada recién se
+    // reinició): el "último lugar del acumulado" sería solo un empate de
+    // ceros sin ningún valor real. Se muestra recién a partir de octubre,
+    // cuando ya hay suficiente temporada jugada para que tenga sentido.
+    const mesActual = new Date().getMonth(); // 0=enero ... 9=octubre
+    if (mesActual < 9) {
+      return res.json({ sinTitulo: [], ultimosLugares: [], disponible: false });
+    }
     const vergonzosa = await calcularVergonzosa();
-    res.json(vergonzosa);
+    res.json({ ...vergonzosa, disponible: true });
   } catch (error) {
     console.error('Error obteniendo ranking de la vergüenza:', error);
     res.status(500).json({ error: 'Error obteniendo ranking de la vergüenza' });
