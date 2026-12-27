@@ -67,6 +67,13 @@ export default function Tesoreria() {
   const [guardando, setGuardando] = useState(false);
   const [mensajeOk, setMensajeOk] = useState("");
 
+  // ─── Respaldo y limpieza de temporada ────────────────────
+  const [anioRespaldo, setAnioRespaldo] = useState(TEMPORADA_ACTUAL);
+  const [aniosRespaldados, setAniosRespaldados] = useState([]);
+  const [respaldando, setRespaldando] = useState(false);
+  const [limpiando, setLimpiando] = useState(false);
+  const [mensajeRespaldo, setMensajeRespaldo] = useState("");
+
   // ─── Cargar datos iniciales ───────────────────────────────
   const cargarDatos = useCallback(async () => {
     setCargando(true);
@@ -113,6 +120,65 @@ export default function Tesoreria() {
   useEffect(() => {
     cargarDatos();
   }, [cargarDatos]);
+
+  const cargarAniosRespaldados = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_URL}/api/tesoreria/respaldo-anios`, { headers: authHeaders() });
+      if (res.ok) setAniosRespaldados(await res.json());
+    } catch {
+      // No bloquea el resto de la página si falla
+    }
+  }, []);
+
+  useEffect(() => {
+    cargarAniosRespaldados();
+  }, [cargarAniosRespaldados]);
+
+  const anioYaRespaldado = aniosRespaldados.some((a) => a.anio === anioRespaldo);
+
+  const respaldarAnio = async () => {
+    if (!window.confirm(`¿Respaldar el estado actual de pagos y premios bajo el año ${anioRespaldo}?`)) return;
+    setRespaldando(true);
+    setMensajeRespaldo("");
+    try {
+      const res = await fetch(`${API_URL}/api/tesoreria/respaldar`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ anio: anioRespaldo }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Error al respaldar");
+      setMensajeRespaldo(data.mensaje);
+      await cargarAniosRespaldados();
+    } catch (err) {
+      setMensajeRespaldo(`❌ ${err.message}`);
+    } finally {
+      setRespaldando(false);
+    }
+  };
+
+  const limpiarAnio = async () => {
+    if (!window.confirm(
+      `Esto borrará TODOS los pagos y premios entregados actuales para empezar la temporada ${anioRespaldo + 1} de cero. ` +
+      `¿Confirmas que ya respaldaste el año ${anioRespaldo} y quieres continuar?`
+    )) return;
+    setLimpiando(true);
+    setMensajeRespaldo("");
+    try {
+      const res = await fetch(`${API_URL}/api/tesoreria/limpiar?anio=${anioRespaldo}`, {
+        method: "DELETE",
+        headers: authHeaders(),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Error al limpiar");
+      setMensajeRespaldo(data.mensaje);
+      await cargarDatos();
+    } catch (err) {
+      setMensajeRespaldo(`❌ ${err.message}`);
+    } finally {
+      setLimpiando(false);
+    }
+  };
 
   // ─── Guardar configuración de un torneo ──────────────────
   const guardarConfiguracion = async (torneo) => {
@@ -566,6 +632,69 @@ export default function Tesoreria() {
               montoSugerido={montoSugerido}
               togglePremioEntregado={togglePremioEntregado}
             />
+          )}
+        </Card.Body>
+      </Card>
+
+      {/* ── RESPALDO Y LIMPIEZA DE TEMPORADA ── */}
+      <Card className="mt-4 border-0 shadow-sm">
+        <Card.Header className="bg-dark text-white fw-bold">
+          📦 Respaldar y Limpiar Temporada
+        </Card.Header>
+        <Card.Body>
+          <p className="text-muted mb-3">
+            Antes de empezar a trabajar un año nuevo: primero respalda los pagos y premios
+            entregados del año que termina, y recién después limpia los datos actuales para
+            partir de cero (la configuración de cuotas y premios no se borra).
+          </p>
+          <Row className="align-items-end g-3">
+            <Col xs="auto">
+              <Form.Label className="mb-1">Año a respaldar</Form.Label>
+              <Form.Control
+                type="number"
+                style={{ width: 120 }}
+                value={anioRespaldo}
+                onChange={(e) => setAnioRespaldo(parseInt(e.target.value, 10) || TEMPORADA_ACTUAL)}
+              />
+            </Col>
+            <Col xs="auto">
+              <Button variant="secondary" onClick={respaldarAnio} disabled={respaldando || limpiando}>
+                {respaldando ? "Respaldando..." : `💾 Respaldar año ${anioRespaldo}`}
+              </Button>
+            </Col>
+            <Col xs="auto">
+              <Button
+                variant="danger"
+                onClick={limpiarAnio}
+                disabled={!anioYaRespaldado || respaldando || limpiando}
+                title={!anioYaRespaldado ? `Primero debes respaldar el año ${anioRespaldo}` : undefined}
+              >
+                {limpiando ? "Limpiando..." : "🗑️ Limpiar datos y empezar temporada nueva"}
+              </Button>
+            </Col>
+          </Row>
+          {!anioYaRespaldado && (
+            <small className="text-muted d-block mt-2">
+              El botón de limpiar se habilita una vez que el año {anioRespaldo} quede respaldado.
+            </small>
+          )}
+          {mensajeRespaldo && (
+            <Alert
+              variant={mensajeRespaldo.startsWith("❌") ? "danger" : "success"}
+              className="mt-3 mb-0"
+            >
+              {mensajeRespaldo}
+            </Alert>
+          )}
+          {aniosRespaldados.length > 0 && (
+            <div className="mt-3">
+              <strong>Años ya respaldados:</strong>{" "}
+              {aniosRespaldados.map((a) => (
+                <Badge bg="secondary" className="me-1" key={a.anio}>
+                  {a.anio} ({a.registros})
+                </Badge>
+              ))}
+            </div>
           )}
         </Card.Body>
       </Card>

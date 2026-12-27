@@ -487,4 +487,146 @@ router.delete("/premios/:id", ...soloAdminOTesorero, async (req, res) => {
   }
 });
 
+// ─────────────────────────────────────────────
+// RESPALDO Y LIMPIEZA POR TEMPORADA
+// Antes de empezar a trabajar un año nuevo, se respalda el estado actual de
+// pagos y premios entregados (tesoreria_historico, tabla propia -- no
+// depende de que el usuario siga activo ni exista en otra tabla) y recién
+// después se limpian tesoreria_pagos y tesoreria_premios_entregados para
+// partir de cero. tesoreria_configuracion (cuotas/premios configurados) no
+// se toca: normalmente se reutiliza o se ajusta manualmente temporada a
+// temporada.
+// ─────────────────────────────────────────────
+
+async function asegurarTablaHistorico() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS tesoreria_historico (
+      id SERIAL PRIMARY KEY,
+      anio INTEGER NOT NULL,
+      torneo TEXT NOT NULL,
+      tipo TEXT NOT NULL, -- 'pago' | 'premio'
+      usuario_id INTEGER,
+      usuario_nombre TEXT NOT NULL,
+      referencia TEXT,
+      monto NUMERIC DEFAULT 0,
+      estado BOOLEAN DEFAULT false, -- pagado (pago) / entregado (premio)
+      fecha TIMESTAMP,
+      creado_en TIMESTAMP DEFAULT NOW()
+    )
+  `);
+}
+
+// GET /api/tesoreria/respaldo-anios — años ya respaldados (para el selector del admin)
+router.get("/respaldo-anios", ...soloAdminOTesorero, async (req, res) => {
+  try {
+    await asegurarTablaHistorico();
+    const result = await pool.query(
+      `SELECT anio, COUNT(*) AS registros FROM tesoreria_historico GROUP BY anio ORDER BY anio DESC`
+    );
+    res.json(result.rows);
+  } catch (err) {
+    console.error("Error al obtener años respaldados de tesorería:", err);
+    res.status(500).json({ error: "Error al obtener años respaldados" });
+  }
+});
+
+// GET /api/tesoreria/historico?anio=2026
+router.get("/historico", ...soloAdminOTesorero, async (req, res) => {
+  const anio = parseInt(req.query.anio, 10);
+  if (!anio) return res.status(400).json({ error: "Falta el parámetro 'anio'" });
+
+  try {
+    await asegurarTablaHistorico();
+    const result = await pool.query(
+      `SELECT * FROM tesoreria_historico WHERE anio = $1 ORDER BY torneo, tipo, usuario_nombre`,
+      [anio]
+    );
+    res.json(result.rows);
+  } catch (err) {
+    console.error("Error al obtener histórico de tesorería:", err);
+    res.status(500).json({ error: "Error al obtener histórico de tesorería" });
+  }
+});
+
+// POST /api/tesoreria/respaldar — guarda una foto de pagos y premios actuales bajo el año indicado
+// Body: { anio }
+router.post("/respaldar", ...soloAdminOTesorero, async (req, res) => {
+  const anio = parseInt(req.body?.anio, 10);
+  if (!anio) return res.status(400).json({ error: "Falta el campo 'anio'" });
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await asegurarTablaHistorico();
+
+    // Si ya se había respaldado este año antes (ej: se corrigió algo y se
+    // volvió a respaldar), se reemplaza en vez de duplicar.
+    await client.query(`DELETE FROM tesoreria_historico WHERE anio = $1`, [anio]);
+
+    const pagosResult = await client.query(
+      `INSERT INTO tesoreria_historico (anio, torneo, tipo, usuario_id, usuario_nombre, referencia, monto, estado, fecha)
+       SELECT $1, p.torneo, 'pago', p.usuario_id, u.nombre, 'Cuota', COALESCE(c.cuota, 0), p.cuota_pagada, p.fecha_pago
+       FROM tesoreria_pagos p
+       JOIN usuarios u ON u.id = p.usuario_id
+       LEFT JOIN tesoreria_configuracion c ON c.torneo = p.torneo
+       RETURNING id`,
+      [anio]
+    );
+
+    const premiosResult = await client.query(
+      `INSERT INTO tesoreria_historico (anio, torneo, tipo, usuario_id, usuario_nombre, referencia, monto, estado, fecha)
+       SELECT $1, pe.torneo, 'premio', pe.usuario_id, u.nombre, pe.tipo || ' - ' || pe.referencia, COALESCE(pe.monto, 0), pe.entregado, pe.fecha_entrega
+       FROM tesoreria_premios_entregados pe
+       JOIN usuarios u ON u.id = pe.usuario_id
+       RETURNING id`,
+      [anio]
+    );
+
+    await client.query("COMMIT");
+    res.json({
+      mensaje: `✅ Respaldados ${pagosResult.rowCount} pagos y ${premiosResult.rowCount} premios de ${anio}`,
+      pagos: pagosResult.rowCount,
+      premios: premiosResult.rowCount,
+    });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    console.error("Error al respaldar tesorería:", err);
+    res.status(500).json({ error: "Error al respaldar tesorería" });
+  } finally {
+    client.release();
+  }
+});
+
+// DELETE /api/tesoreria/limpiar?anio=2026 — borra pagos y premios entregados actuales
+// Exige que ese año ya haya sido respaldado (evita perder datos sin querer).
+router.delete("/limpiar", ...soloAdminOTesorero, async (req, res) => {
+  const anio = parseInt(req.query.anio, 10);
+  if (!anio) return res.status(400).json({ error: "Falta el parámetro 'anio'" });
+
+  try {
+    await asegurarTablaHistorico();
+    const respaldo = await pool.query(
+      `SELECT COUNT(*) AS total FROM tesoreria_historico WHERE anio = $1`,
+      [anio]
+    );
+    if (Number(respaldo.rows[0].total) === 0) {
+      return res.status(400).json({
+        error: `Primero debes respaldar el año ${anio} antes de limpiar los datos`,
+      });
+    }
+
+    const pagosResult = await pool.query(`DELETE FROM tesoreria_pagos RETURNING id`);
+    const premiosResult = await pool.query(`DELETE FROM tesoreria_premios_entregados RETURNING id`);
+
+    res.json({
+      mensaje: `✅ Limpiados ${pagosResult.rowCount} pagos y ${premiosResult.rowCount} premios. Ya puedes empezar a trabajar la nueva temporada.`,
+      pagos: pagosResult.rowCount,
+      premios: premiosResult.rowCount,
+    });
+  } catch (err) {
+    console.error("Error al limpiar tesorería:", err);
+    res.status(500).json({ error: "Error al limpiar tesorería" });
+  }
+});
+
 export default router;
