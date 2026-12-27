@@ -23,6 +23,14 @@ const TORNEOS = [
   { key: "mundial", label: `Mundial ${TEMPORADA_ACTUAL}` },
 ];
 
+const TIPO_PREMIO_LABEL = {
+  jornada: "Jornada",
+  fase_grupos: "Fase de Grupos",
+  acumulado_1: "Acumulado 1°",
+  acumulado_2: "Acumulado 2°",
+  acumulado_3: "Acumulado 3°",
+};
+
 const CAMPO_ACTIVO = {
   torneo_nacional: "activo_torneo_nacional",
   libertadores: "activo_libertadores",
@@ -74,7 +82,8 @@ export default function Tesoreria() {
   const [limpiando, setLimpiando] = useState(false);
   const [mensajeRespaldo, setMensajeRespaldo] = useState("");
   const [anioVer, setAnioVer] = useState(null);
-  const [detalleHistorico, setDetalleHistorico] = useState([]);
+  const [detalleHistorico, setDetalleHistorico] = useState({ pagos: [], premios: [] });
+  const [descargandoPdf, setDescargandoPdf] = useState(false);
   const [cargandoHistorico, setCargandoHistorico] = useState(false);
 
   // ─── Cargar datos iniciales ───────────────────────────────
@@ -193,9 +202,34 @@ export default function Tesoreria() {
       setDetalleHistorico(data);
     } catch (err) {
       setMensajeRespaldo(`❌ ${err.message}`);
-      setDetalleHistorico([]);
+      setDetalleHistorico({ pagos: [], premios: [] });
     } finally {
       setCargandoHistorico(false);
+    }
+  };
+
+  const descargarPdf = async (anio) => {
+    setDescargandoPdf(true);
+    setMensajeRespaldo("");
+    try {
+      const res = await fetch(`${API_URL}/api/tesoreria/historico/${anio}/pdf`, { headers: authHeaders() });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Error al generar el PDF");
+      }
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `TesoreriaRespaldo_${anio}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setMensajeRespaldo(`❌ ${err.message}`);
+    } finally {
+      setDescargandoPdf(false);
     }
   };
 
@@ -730,42 +764,86 @@ export default function Tesoreria() {
 
           {anioVer && !cargandoHistorico && (
             <div className="mt-3">
-              <h6>Detalle respaldado de {anioVer}</h6>
-              {detalleHistorico.length === 0 ? (
+              <div className="d-flex justify-content-between align-items-center mb-2">
+                <h6 className="mb-0">Detalle respaldado de {anioVer}</h6>
+                <Button
+                  variant="outline-dark"
+                  size="sm"
+                  onClick={() => descargarPdf(anioVer)}
+                  disabled={descargandoPdf}
+                >
+                  {descargandoPdf ? "Generando..." : "📄 Descargar PDF"}
+                </Button>
+              </div>
+
+              {detalleHistorico.pagos.length === 0 && detalleHistorico.premios.length === 0 ? (
                 <p className="text-muted">No hay registros respaldados para este año.</p>
               ) : (
-                <div className="table-responsive">
-                  <Table striped bordered hover size="sm" className="mb-0">
-                    <thead className="table-secondary">
-                      <tr>
-                        <th>Torneo</th>
-                        <th>Tipo</th>
-                        <th>Jugador</th>
-                        <th>Referencia</th>
-                        <th className="text-end">Monto</th>
-                        <th className="text-center">Estado</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {detalleHistorico.map((h) => (
-                        <tr key={h.id}>
-                          <td>{TORNEOS.find((t) => t.key === h.torneo)?.label || h.torneo}</td>
-                          <td>{h.tipo === "pago" ? "Cuota" : "Premio"}</td>
-                          <td>{h.usuario_nombre}</td>
-                          <td>{h.referencia}</td>
-                          <td className="text-end">${formatCLP(h.monto)}</td>
-                          <td className="text-center">
-                            {h.estado ? (
-                              <Badge bg="success">{h.tipo === "pago" ? "Pagado" : "Entregado"}</Badge>
-                            ) : (
-                              <Badge bg="warning" text="dark">Pendiente</Badge>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                </div>
+                <>
+                  <strong className="d-block mb-1">Cuotas</strong>
+                  {detalleHistorico.pagos.length === 0 ? (
+                    <p className="text-muted">No hay cuotas respaldadas.</p>
+                  ) : (
+                    TORNEOS.filter((t) => detalleHistorico.pagos.some((p) => p.torneo === t.key)).map((t) => (
+                      <div key={t.key} className="table-responsive mb-3">
+                        <div className="fw-semibold small text-muted mb-1">{t.label}</div>
+                        <Table striped bordered hover size="sm" className="mb-0">
+                          <thead className="table-secondary">
+                            <tr>
+                              <th>Jugador</th>
+                              <th className="text-end">Monto</th>
+                              <th className="text-center">Estado</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {detalleHistorico.pagos.filter((p) => p.torneo === t.key).map((h) => (
+                              <tr key={h.id}>
+                                <td>{h.usuario_nombre}</td>
+                                <td className="text-end">${formatCLP(h.monto)}</td>
+                                <td className="text-center">
+                                  {h.estado ? <Badge bg="success">Pagado</Badge> : <Badge bg="warning" text="dark">Pendiente</Badge>}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </Table>
+                      </div>
+                    ))
+                  )}
+
+                  <strong className="d-block mb-1">Premios</strong>
+                  {detalleHistorico.premios.length === 0 ? (
+                    <p className="text-muted">No hay premios respaldados.</p>
+                  ) : (
+                    TORNEOS.filter((t) => detalleHistorico.premios.some((p) => p.torneo === t.key)).map((t) => (
+                      <div key={t.key} className="table-responsive mb-3">
+                        <div className="fw-semibold small text-muted mb-1">{t.label}</div>
+                        <Table striped bordered hover size="sm" className="mb-0">
+                          <thead className="table-secondary">
+                            <tr>
+                              <th>Concepto</th>
+                              <th>Jugador</th>
+                              <th className="text-end">Monto</th>
+                              <th className="text-center">Estado</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {detalleHistorico.premios.filter((p) => p.torneo === t.key).map((h) => (
+                              <tr key={h.id}>
+                                <td>{TIPO_PREMIO_LABEL[h.subtipo] || h.subtipo} - {h.referencia}</td>
+                                <td>{h.usuario_nombre}</td>
+                                <td className="text-end">${formatCLP(h.monto)}</td>
+                                <td className="text-center">
+                                  {h.estado ? <Badge bg="success">Entregado</Badge> : <Badge bg="warning" text="dark">Pendiente</Badge>}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </Table>
+                      </div>
+                    ))
+                  )}
+                </>
               )}
             </div>
           )}
