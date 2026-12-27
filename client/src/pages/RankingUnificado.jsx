@@ -9,6 +9,19 @@ import PageHeader from '../components/ui/PageHeader';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
+const COMPETENCIAS_UNIFICADO = [
+  { clave: 'campeonato', nombre: 'Torneo Nacional' },
+  { clave: 'libertadores', nombre: 'Copa Libertadores' },
+  { clave: 'sudamericana', nombre: 'Copa Sudamericana' },
+  { clave: 'mundial', nombre: 'Mundial de Clubes' },
+];
+
+function listaEnEspanol(nombres) {
+  if (nombres.length === 0) return '';
+  if (nombres.length === 1) return nombres[0];
+  return `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`;
+}
+
 const medalla = (posicion) => {
   if (posicion === 1) return '🥇';
   if (posicion === 2) return '🥈';
@@ -22,9 +35,13 @@ export default function RankingUnificado() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [modo, setModo] = useState('total'); // 'total' | 'promedio'
+  const [homeConfig, setHomeConfig] = useState(null);
 
   useEffect(() => {
     cargarRanking();
+    axios.get(`${API_URL}/api/home-config`)
+      .then(res => setHomeConfig(res.data))
+      .catch(() => setHomeConfig({}));
   }, []);
 
   const cargarRanking = async () => {
@@ -51,6 +68,10 @@ export default function RankingUnificado() {
     return copia;
   }, [ranking, modo]);
 
+  const competenciasVisibles = COMPETENCIAS_UNIFICADO
+    .filter(c => !homeConfig || homeConfig[c.clave] !== false)
+    .map(c => c.nombre);
+
   return (
     <div className="app-dark-shell">
       <div className="max-w-5xl mx-auto px-4 py-6 pb-12">
@@ -60,7 +81,7 @@ export default function RankingUnificado() {
 
         <PageHeader
           title="🏆 Ranking Unificado"
-          subtitle="Suma de puntos de Torneo Nacional, Copa Libertadores, Copa Sudamericana y Mundial de Clubes"
+          subtitle={`Suma de puntos de ${listaEnEspanol(competenciasVisibles)}`}
         />
 
         <div className="flex justify-center mb-4">
