@@ -23,6 +23,15 @@ const TORNEOS = [
   { key: "mundial", label: `Mundial ${TEMPORADA_ACTUAL}` },
 ];
 
+// Mapea la clave de torneo que usa esta página a la clave que usa home_config
+// (ver client/src/components/Home.jsx) -- son distintas solo para Torneo Nacional.
+const CLAVE_HOME_CONFIG = {
+  torneo_nacional: "campeonato",
+  libertadores: "libertadores",
+  sudamericana: "sudamericana",
+  mundial: "mundial",
+};
+
 const TIPO_PREMIO_LABEL = {
   jornada: "Jornada",
   fase_grupos: "Fase de Grupos",
@@ -85,6 +94,7 @@ export default function Tesoreria() {
   const [detalleHistorico, setDetalleHistorico] = useState({ pagos: [], premios: [] });
   const [descargandoPdf, setDescargandoPdf] = useState(false);
   const [cargandoHistorico, setCargandoHistorico] = useState(false);
+  const [homeConfig, setHomeConfig] = useState(null);
 
   // ─── Cargar datos iniciales ───────────────────────────────
   const cargarDatos = useCallback(async () => {
@@ -145,6 +155,20 @@ export default function Tesoreria() {
   useEffect(() => {
     cargarAniosRespaldados();
   }, [cargarAniosRespaldados]);
+
+  useEffect(() => {
+    fetch(`${API_URL}/api/home-config`)
+      .then((res) => res.json())
+      .then(setHomeConfig)
+      .catch(() => setHomeConfig({}));
+  }, []);
+
+  // Solo se muestran los torneos que no están ocultos en el Home: no tiene
+  // sentido mostrar cuotas, premios o respaldos de una copa que hoy no
+  // aparece como acceso para los jugadores.
+  const TORNEOS_VISIBLES = TORNEOS.filter(
+    (t) => !homeConfig || homeConfig[CLAVE_HOME_CONFIG[t.key]] !== false
+  );
 
   const anioYaRespaldado = aniosRespaldados.some((a) => a.anio === anioRespaldo);
 
@@ -317,7 +341,7 @@ export default function Tesoreria() {
 
   // Marcar toda una fila (usuario) como pagada
   const pagarFila = (usuario) => {
-    const pares = TORNEOS
+    const pares = TORNEOS_VISIBLES
       .filter((t) => usuario[CAMPO_ACTIVO[t.key]] && !usuario[CAMPO_PAGO[t.key]])
       .map((t) => ({ usuario_id: usuario.id, torneo: t.key }));
     pagarTodo(pares);
@@ -366,14 +390,14 @@ export default function Tesoreria() {
   };
 
   // ─── Estadísticas rápidas ────────────────────────────────
-  const stats = TORNEOS.map((t) => {
+  const stats = TORNEOS_VISIBLES.map((t) => {
     const participantes = usuarios.filter((u) => u[CAMPO_ACTIVO[t.key]]);
     const pagaron = participantes.filter((u) => u[CAMPO_PAGO[t.key]]);
     return { ...t, total: participantes.length, pagaron: pagaron.length };
   });
 
   // ─── Resumen financiero ──────────────────────────────────
-  const finanzas = TORNEOS.map((t) => {
+  const finanzas = TORNEOS_VISIBLES.map((t) => {
     const cfg = configuracion[t.key] || {};
     const pagaron = usuarios.filter((u) => u[CAMPO_ACTIVO[t.key]] && u[CAMPO_PAGO[t.key]]).length;
     const ingresos = pagaron * (cfg.cuota || 0);
@@ -385,6 +409,9 @@ export default function Tesoreria() {
   const totalIngresos = finanzas.reduce((acc, f) => acc + f.ingresos, 0);
   const totalPremios = finanzas.reduce((acc, f) => acc + f.premiosEntregados, 0);
   const totalSaldo = totalIngresos - totalPremios;
+
+  const clavesTorneosVisibles = new Set(TORNEOS_VISIBLES.map((t) => t.key));
+  const premiosVisibles = premios.filter((p) => clavesTorneosVisibles.has(p.torneo));
 
   // ─── Render ──────────────────────────────────────────────
   if (cargando) {
@@ -470,7 +497,7 @@ export default function Tesoreria() {
         </Card.Header>
         <Card.Body>
           <Row className="g-4">
-            {TORNEOS.map((t) => {
+            {TORNEOS_VISIBLES.map((t) => {
               const cfg = configuracion[t.key] || {};
               const esMundial = t.key === "mundial";
               return (
@@ -582,7 +609,7 @@ export default function Tesoreria() {
               <thead className="table-dark">
                 <tr>
                   <th>Usuario</th>
-                  {TORNEOS.map((t) => {
+                  {TORNEOS_VISIBLES.map((t) => {
                     const pendientesCol = usuarios.filter(
                       (u) => u[CAMPO_ACTIVO[t.key]] && !u[CAMPO_PAGO[t.key]]
                     ).length;
@@ -610,13 +637,13 @@ export default function Tesoreria() {
               <tbody>
                 {usuarios.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="text-center text-muted py-3">
+                    <td colSpan={TORNEOS_VISIBLES.length + 2} className="text-center text-muted py-3">
                       No hay usuarios registrados
                     </td>
                   </tr>
                 )}
                 {usuarios.map((u) => {
-                  const pendientesFila = TORNEOS.filter(
+                  const pendientesFila = TORNEOS_VISIBLES.filter(
                     (t) => u[CAMPO_ACTIVO[t.key]] && !u[CAMPO_PAGO[t.key]]
                   ).length;
                   return (
@@ -625,7 +652,7 @@ export default function Tesoreria() {
                         <div className="fw-semibold">{u.nombre}</div>
                         <small className="text-muted">{u.email}</small>
                       </td>
-                      {TORNEOS.map((t) => {
+                      {TORNEOS_VISIBLES.map((t) => {
                         const participa = u[CAMPO_ACTIVO[t.key]];
                         const pago = u[CAMPO_PAGO[t.key]];
                         return (
@@ -674,13 +701,13 @@ export default function Tesoreria() {
           🏆 Premios por Entregar — generados automáticamente desde ganadores registrados
         </Card.Header>
         <Card.Body className="p-0">
-          {premios.length === 0 ? (
+          {premiosVisibles.length === 0 ? (
             <div className="text-center text-muted py-4">
               Aún no hay ganadores registrados en ningún torneo.
             </div>
           ) : (
             <TablaPremiosPorTorneo
-              premios={premios}
+              premios={premiosVisibles}
               configuracion={configuracion}
               montoSugerido={montoSugerido}
               togglePremioEntregado={togglePremioEntregado}
@@ -784,7 +811,7 @@ export default function Tesoreria() {
                   {detalleHistorico.pagos.length === 0 ? (
                     <p className="text-muted">No hay cuotas respaldadas.</p>
                   ) : (
-                    TORNEOS.filter((t) => detalleHistorico.pagos.some((p) => p.torneo === t.key)).map((t) => (
+                    TORNEOS_VISIBLES.filter((t) => detalleHistorico.pagos.some((p) => p.torneo === t.key)).map((t) => (
                       <div key={t.key} className="table-responsive mb-3">
                         <div className="fw-semibold small text-muted mb-1">{t.label}</div>
                         <Table striped bordered hover size="sm" className="mb-0">
@@ -815,7 +842,7 @@ export default function Tesoreria() {
                   {detalleHistorico.premios.length === 0 ? (
                     <p className="text-muted">No hay premios respaldados.</p>
                   ) : (
-                    TORNEOS.filter((t) => detalleHistorico.premios.some((p) => p.torneo === t.key)).map((t) => (
+                    TORNEOS_VISIBLES.filter((t) => detalleHistorico.premios.some((p) => p.torneo === t.key)).map((t) => (
                       <div key={t.key} className="table-responsive mb-3">
                         <div className="fw-semibold small text-muted mb-1">{t.label}</div>
                         <Table striped bordered hover size="sm" className="mb-0">
