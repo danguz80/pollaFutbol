@@ -405,7 +405,8 @@ export default function AdminTorneoResultados() {
   };
 
   return (
-    <div className="container mt-4">
+    <div className="app-dark-shell">
+    <div className="container mt-4 pb-5">
       <AccesosDirectos />
       
       <div className="d-flex justify-content-between align-items-center mb-4">
@@ -702,6 +703,7 @@ export default function AdminTorneoResultados() {
           </div>
         </div>
       )}
+    </div>
     </div>
   );
 }

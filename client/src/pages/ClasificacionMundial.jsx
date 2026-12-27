@@ -479,21 +479,24 @@ export default function ClasificacionMundial() {
 
   if (loading) {
     return (
-      <div className="container mt-5">
-        <div className="text-center">
-          <div className="spinner-border text-primary" role="status">
-            <span className="visually-hidden">Cargando...</span>
+      <div className="app-dark-shell">
+        <div className="container mt-5 pb-5">
+          <div className="text-center">
+            <div className="spinner-border text-primary" role="status">
+              <span className="visually-hidden">Cargando...</span>
+            </div>
+            <p className="mt-3">Cargando clasificación...</p>
           </div>
-          <p className="mt-3">Cargando clasificación...</p>
         </div>
       </div>
     );
   }
 
   return (
+    <div className="app-dark-shell">
     <div className="container mt-4 mb-5" id="top">
       <div className="text-center mb-4">
-        <h1 className="display-5 fw-bold">📋 Clasificación Mundial 2026</h1>
+        <h1 className="display-5 fw-bold text-ink-950">📋 Clasificación Mundial 2026</h1>
         <p className="lead text-muted">Rankings y pronósticos del Mundial</p>
       </div>
 
@@ -1526,6 +1529,7 @@ export default function ClasificacionMundial() {
           </div>
         </div>
       )}
+    </div>
     </div>
   );
 }

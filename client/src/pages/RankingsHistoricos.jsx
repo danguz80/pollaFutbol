@@ -241,6 +241,7 @@ function RankingsHistoricos() {
   if (loading) return <div className="loading">Cargando rankings históricos...</div>;
 
   return (
+    <div className="app-dark-shell">
     <div className="rankings-historicos">
       <h1>🏆 Rankings Históricos</h1>
 
@@ -736,6 +737,7 @@ function RankingsHistoricos() {
         </div>
       </section>
       )}
+    </div>
     </div>
   );
 }

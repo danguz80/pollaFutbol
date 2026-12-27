@@ -388,10 +388,11 @@ export default function AdminLibertadores() {
   };
 
   return (
+    <div className="app-dark-shell">
     <div className="container mt-4">
       {/* Header */}
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <h2>🔴 Generador de Fixture - Copa Libertadores</h2>
+      <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-4">
+        <h2 className="mb-0 text-ink-950">🔴 Generador de Fixture - Copa Libertadores</h2>
         <div className="d-flex gap-2">
           <button 
             className="btn btn-success"
@@ -561,6 +562,7 @@ export default function AdminLibertadores() {
           <li>Los partidos se crean con bonus predeterminados (Fase: 1, 8vos: 2, 4tos: 2, Semis: 3, Final: 5)</li>
         </ul>
       </div>
+    </div>
     </div>
   );
 }

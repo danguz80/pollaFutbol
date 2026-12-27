@@ -455,6 +455,7 @@ export default function AdminSudamericana() {
   };
 
   return (
+    <div className="app-dark-shell">
     <div className="container mt-4">
       {/* Header */}
       <div className="d-flex justify-content-between align-items-center mb-4">
@@ -660,6 +661,7 @@ export default function AdminSudamericana() {
           <li>Los partidos se crean con bonus predeterminados (ajustables desde Resultados y Jornadas)</li>
         </ul>
       </div>
+    </div>
     </div>
   );
 }

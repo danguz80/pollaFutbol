@@ -307,6 +307,7 @@ export default function RankingUnificadoHistorico() {
   if (loading) return <div className="loading">Cargando ranking unificado histórico...</div>;
 
   return (
+    <div className="app-dark-shell">
     <div className="container mt-4 mb-5">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <button className="btn btn-outline-secondary" onClick={() => navigate('/rankings-historicos')}>
@@ -490,6 +491,7 @@ export default function RankingUnificadoHistorico() {
           </table>
         </div>
       )}
+    </div>
     </div>
   );
 }

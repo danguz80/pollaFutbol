@@ -397,7 +397,8 @@ export default function SimuladorMundial() {
   const jornadasOrdenadas = [...jornadas].sort((a, b) => a.numero - b.numero);
 
   return (
-    <div className="container mt-4">
+    <div className="app-dark-shell">
+    <div className="container mt-4 pb-5">
       <NavegacionMundial />
 
       <div className="d-flex justify-content-between align-items-center mb-4">
@@ -714,6 +715,7 @@ export default function SimuladorMundial() {
           No hay partidos en esta jornada aún.
         </div>
       )}
+    </div>
     </div>
   );
 }

@@ -254,7 +254,8 @@ export default function SimuladorResultados() {
   };
 
   return (
-    <div className="container mt-4">
+    <div className="app-dark-shell">
+    <div className="container mt-4 pb-5">
       <AccesosDirectos />
       
       <div className="d-flex justify-content-between align-items-center mb-4">
@@ -477,6 +478,7 @@ export default function SimuladorResultados() {
           </div>
         </div>
       )}
+    </div>
     </div>
   );
 }

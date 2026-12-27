@@ -159,19 +159,22 @@ export default function ResumenJornada() {
 
   if (loading) {
     return (
-      <div className="container mt-5">
+      <div className="app-dark-shell">
+      <div className="container mt-5 pb-5">
         <div className="text-center py-5">
           <div className="spinner-border text-primary" role="status">
             <span className="visually-hidden">Cargando...</span>
           </div>
         </div>
       </div>
+      </div>
     );
   }
 
   return (
-    <div className="container-fluid mt-4 px-4">
-      <h2 className="text-center mb-4">📊 Resumen de Jornada - Torneo Nacional</h2>
+    <div className="app-dark-shell">
+    <div className="container-fluid mt-4 px-4 pb-5">
+      <h2 className="text-center mb-4 text-ink-950">📊 Resumen de Jornada - Torneo Nacional</h2>
       
       <AccesosDirectos />
 
@@ -360,6 +363,7 @@ export default function ResumenJornada() {
           No hay pronósticos disponibles para esta jornada aún.
         </div>
       ) : null}
+    </div>
     </div>
   );
 }

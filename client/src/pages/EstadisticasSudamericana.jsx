@@ -130,15 +130,18 @@ export default function EstadisticasSudamericana() {
 
   if (loading) {
     return (
+      <div className="app-dark-shell">
       <div className="container mt-5 text-center">
         <div className="spinner-border text-success" role="status">
           <span className="visually-hidden">Cargando...</span>
         </div>
       </div>
+      </div>
     );
   }
 
   return (
+    <div className="app-dark-shell">
     <div className="container mt-4 mb-5">
       <div className="text-center mb-4">
         <h1 className="display-6 fw-bold text-success">📊 Estadísticas Copa Sudamericana</h1>
@@ -368,6 +371,7 @@ export default function EstadisticasSudamericana() {
           </div>
         </div>
       </div>
+    </div>
     </div>
   );
 }

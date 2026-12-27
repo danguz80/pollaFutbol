@@ -315,9 +315,11 @@ export default function JornadaMundial() {
 
   if (loading) {
     return (
-      <div className="container text-center mt-5">
-        <div className="spinner-border text-primary" role="status">
-          <span className="visually-hidden">Cargando...</span>
+      <div className="app-dark-shell">
+        <div className="container text-center mt-5 pb-5">
+          <div className="spinner-border text-primary" role="status">
+            <span className="visually-hidden">Cargando...</span>
+          </div>
         </div>
       </div>
     );
@@ -325,18 +327,21 @@ export default function JornadaMundial() {
 
   if (!jornada) {
     return (
-      <div className="container mt-4">
-        <div className="alert alert-danger">
-          <h4>❌ Jornada no encontrada</h4>
-          <button className="btn btn-primary mt-2" onClick={() => navigate("/mundial")}>
-            Volver al Mundial
-          </button>
+      <div className="app-dark-shell">
+        <div className="container mt-4 pb-5">
+          <div className="alert alert-danger">
+            <h4>❌ Jornada no encontrada</h4>
+            <button className="btn btn-primary mt-2" onClick={() => navigate("/mundial")}>
+              Volver al Mundial
+            </button>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
+    <div className="app-dark-shell">
     <div className="container mt-4 mb-5">
       {/* Header */}
       <div className="d-flex justify-content-between align-items-center mb-4">
@@ -699,6 +704,7 @@ export default function JornadaMundial() {
           </div>
         </>
       )}
+    </div>
     </div>
   );
 }

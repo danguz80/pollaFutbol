@@ -48,8 +48,9 @@ export default function CambiarPassword() {
   };
 
   return (
+    <div className="app-dark-shell">
     <form onSubmit={handleSubmit} className="container mt-4" style={{maxWidth: 400}}>
-      <h3>Cambiar contraseña</h3>
+      <h3 className="font-extrabold text-ink-950">Cambiar contraseña</h3>
       <div className="mb-3">
         <label className="form-label">Contraseña actual</label>
         <input
@@ -87,5 +88,6 @@ export default function CambiarPassword() {
       </button>
       {mensaje && <div className="alert alert-info mt-3">{mensaje}</div>}
     </form>
+    </div>
   );
 }

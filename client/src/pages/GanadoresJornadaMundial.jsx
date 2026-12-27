@@ -111,7 +111,7 @@ export default function GanadoresJornadaMundial() {
     fetchData();
   }, []);
 
-  if (loading) return <div className="text-center mt-4">Cargando...</div>;
+  if (loading) return <div className="app-dark-shell"><div className="text-center mt-4 pb-4">Cargando...</div></div>;
 
   // --- Tabla de ganadores por jornada ---
   const jornadasConGanadores = Object.entries(ganadoresPorJornada)
@@ -216,7 +216,8 @@ export default function GanadoresJornadaMundial() {
 
   // --- Render ---
   return (
-    <div className="container mt-4">
+    <div className="app-dark-shell">
+    <div className="container mt-4 pb-5">
       <div className="text-center mb-4">
         <h1 className="display-5 fw-bold" style={{ color: '#0d6efd' }}>🌍 Mundial 2026</h1>
         <p className="text-muted">Ganadores por Jornada</p>
@@ -281,6 +282,7 @@ export default function GanadoresJornadaMundial() {
           </tbody>
         </table>
       </div>
+    </div>
     </div>
   );
 }

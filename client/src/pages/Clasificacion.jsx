@@ -65,11 +65,6 @@ export default function Clasificacion() {
   const [modalMessage, setModalMessage] = useState("");
   const [modalType, setModalType] = useState("success"); // success, warning, error
   
-  // Estados para Cuadro Final
-  const [prediccionesReales, setPrediccionesReales] = useState({});
-  const [prediccionesUsuarios, setPrediccionesUsuarios] = useState([]);
-  const [cuadroFinalCerrado, setCuadroFinalCerrado] = useState(false);
-
   // Verificar si el usuario es admin
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -229,45 +224,6 @@ export default function Clasificacion() {
     }
   }, [jornadaActual, isAdmin, jornadaCerrada]);
 
-  // Verificar estado del Cuadro Final
-  useEffect(() => {
-    if (jornadaActual === "999") {
-      // Verificar si hay una jornada especial "999" en el array
-      const cuadroFinalJornada = jornadas.find(j => j.numero === 999);
-      setCuadroFinalCerrado(cuadroFinalJornada?.cerrada === true);
-      
-      // Cargar datos del Cuadro Final si está cerrado
-      if (cuadroFinalJornada?.cerrada === true) {
-        cargarDatosCuadroFinal();
-      }
-    }
-  }, [jornadaActual, jornadas]);
-
-  // Función para cargar datos del Cuadro Final
-  const cargarDatosCuadroFinal = async () => {
-    try {
-      // Cargar predicciones reales del admin
-      const resReales = await fetch(`${API_BASE_URL}/api/prediccion-final-admin`);
-      if (resReales.ok) {
-        const datosReales = await resReales.json();
-        if (datosReales) {
-          setPrediccionesReales(datosReales);
-        }
-      }
-
-      // Cargar todas las predicciones de usuarios
-      const resUsuarios = await fetch(`${API_BASE_URL}/api/predicciones-finales`);
-      if (resUsuarios.ok) {
-        const datosUsuarios = await resUsuarios.json();
-        setPrediccionesUsuarios(datosUsuarios);
-      }
-    } catch (error) {
-      console.error("Error cargando datos cuadro final:", error);
-    }
-  };
-
-
-
   // Calcular ganadores de la jornada
   const calcularGanadoresJornada = async () => {
     if (!jornadaActual) {
@@ -418,59 +374,6 @@ export default function Clasificacion() {
     };
     cargarGanadoresAcumulado();
   }, []);
-
-  // Función para calcular aciertos (igual que en AdminPanel)
-  const calcularAciertos = (prediccionUsuario) => {
-    const aciertos = {};
-    let puntosTotales = 0;
-
-    if (prediccionUsuario.campeon === prediccionesReales.campeon && prediccionesReales.campeon) {
-      aciertos.campeon = 15;
-      puntosTotales += 15;
-    }
-    if (prediccionUsuario.subcampeon === prediccionesReales.subcampeon && prediccionesReales.subcampeon) {
-      aciertos.subcampeon = 10;
-      puntosTotales += 10;
-    }
-    if (prediccionUsuario.tercero === prediccionesReales.tercero && prediccionesReales.tercero) {
-      aciertos.tercero = 5;
-      puntosTotales += 5;
-    }
-    if (prediccionUsuario.cuarto === prediccionesReales.cuarto && prediccionesReales.cuarto) {
-      aciertos.cuarto = 5;
-      puntosTotales += 5;
-    }
-    if (prediccionUsuario.quinto === prediccionesReales.quinto && prediccionesReales.quinto) {
-      aciertos.quinto = 5;
-      puntosTotales += 5;
-    }
-    if (prediccionUsuario.sexto === prediccionesReales.sexto && prediccionesReales.sexto) {
-      aciertos.sexto = 5;
-      puntosTotales += 5;
-    }
-    if (prediccionUsuario.quinceto === prediccionesReales.quinceto && prediccionesReales.quinceto) {
-      aciertos.quinceto = 5;
-      puntosTotales += 5;
-    }
-    if (prediccionUsuario.dieciseisavo === prediccionesReales.dieciseisavo && prediccionesReales.dieciseisavo) {
-      aciertos.dieciseisavo = 5;
-      puntosTotales += 5;
-    }
-    if (prediccionUsuario.copa_chile === prediccionesReales.copa_chile && prediccionesReales.copa_chile) {
-      aciertos.copa_chile = 5;
-      puntosTotales += 5;
-    }
-    if (prediccionUsuario.copa_liga === prediccionesReales.copa_liga && prediccionesReales.copa_liga) {
-      aciertos.copa_liga = 5;
-      puntosTotales += 5;
-    }
-    if (prediccionUsuario.goleador === prediccionesReales.goleador && prediccionesReales.goleador) {
-      aciertos.goleador = 6;
-      puntosTotales += 6;
-    }
-
-    return { aciertos, puntosTotales };
-  };
 
   // Función para obtener lista única de partidos de la jornada seleccionada
   const getMatchesForJornada = () => {
@@ -694,12 +597,7 @@ export default function Clasificacion() {
             >
               <option value="">-- Selecciona jornada --</option>
               {jornadas.map(j => {
-                if (j.numero === 25) {
-                  return [
-                    <option key={j.numero} value={j.numero}>Jornada {j.numero}</option>,
-                    <option key="999" value="999">Cuadro Final</option>
-                  ];
-                }
+                if (j.numero === 999) return null;
                 return <option key={j.numero} value={j.numero}>Jornada {j.numero}</option>;
               }).flat()}
             </select>
@@ -1089,221 +987,6 @@ export default function Clasificacion() {
         <a href="#top" className="btn btn-link">Volver arriba</a>
       </div>
 
-      {/* CUADRO FINAL */}
-      {jornadaActual === "999" && (
-        <div className="mt-5">
-          <h3 className="text-center mb-4">🏆 Cuadro Final del Campeonato</h3>
-          
-          {!cuadroFinalCerrado ? (
-            <div className="alert alert-info text-center">
-              <h5>⏳ Cuadro Final en Proceso</h5>
-              <p>Los resultados del Cuadro Final se mostrarán una vez que el administrador cierre esta etapa.</p>
-            </div>
-          ) : (
-            <>
-              {/* Tabla de Predicciones Reales - Fija */}
-              {Object.keys(prediccionesReales).length > 0 && (
-                <div className="card mb-4" style={{ position: 'sticky', top: '10px', zIndex: 1000 }}>
-                  <div className="card-header bg-primary text-white">
-                    <h5 className="mb-0">📋 Resultados Oficiales del Campeonato</h5>
-                  </div>
-                  <div className="card-body bg-light">
-                    <div className="row text-center">
-                      <div className="col-md-2 col-6 mb-2">
-                        <strong>🥇 1° Lugar</strong><br />
-                        <span className="badge bg-warning text-dark">{prediccionesReales.campeon || "-"}</span>
-                      </div>
-                      <div className="col-md-2 col-6 mb-2">
-                        <strong>🥈 2° Lugar</strong><br />
-                        <span className="badge bg-secondary">{prediccionesReales.subcampeon || "-"}</span>
-                      </div>
-                      <div className="col-md-2 col-6 mb-2">
-                        <strong>🥉 3° Lugar</strong><br />
-                        <span className="badge bg-info">{prediccionesReales.tercero || "-"}</span>
-                      </div>
-                      <div className="col-md-2 col-6 mb-2">
-                        <strong>4° Lugar</strong><br />
-                        <span className="badge bg-dark">{prediccionesReales.cuarto || "-"}</span>
-                      </div>
-                      <div className="col-md-2 col-6 mb-2">
-                        <strong>5° Lugar</strong><br />
-                        <span className="badge bg-dark">{prediccionesReales.quinto || "-"}</span>
-                      </div>
-                      <div className="col-md-2 col-6 mb-2">
-                        <strong>6° Lugar</strong><br />
-                        <span className="badge bg-dark">{prediccionesReales.sexto || "-"}</span>
-                      </div>
-                      <div className="col-md-2 col-6 mb-2">
-                        <strong>🔻 15° Lugar</strong><br />
-                        <span className="badge bg-danger">{prediccionesReales.quinceto || "-"}</span>
-                      </div>
-                      <div className="col-md-2 col-6 mb-2">
-                        <strong>🔻 16° Lugar</strong><br />
-                        <span className="badge bg-danger">{prediccionesReales.dieciseisavo || "-"}</span>
-                      </div>
-                      <div className="col-md-2 col-6 mb-2">
-                        <strong>🏆 Copa Chile</strong><br />
-                        <span className="badge bg-primary">{prediccionesReales.copa_chile || "-"}</span>
-                      </div>
-                      <div className="col-md-2 col-6 mb-2">
-                        <strong>🏆 Copa Liga</strong><br />
-                        <span className="badge bg-primary">{prediccionesReales.copa_liga || "-"}</span>
-                      </div>
-                      <div className="col-md-4 col-12 mb-2">
-                        <strong>⚽ Goleador</strong><br />
-                        <span className="badge bg-success">{prediccionesReales.goleador || "-"}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Tabla de Predicciones de Usuarios */}
-              {prediccionesUsuarios.length > 0 && (
-                <div className="card">
-                  <div className="card-header bg-info text-white">
-                    <h5 className="mb-0">📊 Predicciones de Todos los Usuarios</h5>
-                  </div>
-                  <div className="card-body">
-                    <div className="table-responsive">
-                      <table className="table table-sm table-bordered">
-                        <thead className="table-dark">
-                          <tr className="text-center">
-                            <th>Usuario</th>
-                            <th>1° Lugar<br /><small>(15 pts)</small></th>
-                            <th>2° Lugar<br /><small>(10 pts)</small></th>
-                            <th>3° Lugar<br /><small>(5 pts)</small></th>
-                            <th>4° Lugar<br /><small>(5 pts)</small></th>
-                            <th>5° Lugar<br /><small>(5 pts)</small></th>
-                            <th>6° Lugar<br /><small>(5 pts)</small></th>
-                            <th>15° Lugar<br /><small>(5 pts)</small></th>
-                            <th>16° Lugar<br /><small>(5 pts)</small></th>
-                            <th>Copa Chile<br /><small>(5 pts)</small></th>
-                            <th>Copa Liga<br /><small>(5 pts)</small></th>
-                            <th>Goleador<br /><small>(6 pts)</small></th>
-                            <th>Total Puntos</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {prediccionesUsuarios.map((prediccion) => {
-                            const { aciertos, puntosTotales } = calcularAciertos(prediccion);
-                            return (
-                              <tr key={prediccion.jugador_id} className="text-center">
-                                <td className="text-start">
-                                  <strong>{prediccion.nombre}</strong>
-                                </td>
-                                <td className={aciertos.campeon ? "bg-success text-white" : ""}>
-                                  {prediccion.campeon}
-                                  {aciertos.campeon && (
-                                    <div style={{ fontSize: '0.75em', marginTop: '2px' }}>
-                                      +{aciertos.campeon} pts
-                                    </div>
-                                  )}
-                                </td>
-                                <td className={aciertos.subcampeon ? "bg-success text-white" : ""}>
-                                  {prediccion.subcampeon}
-                                  {aciertos.subcampeon && (
-                                    <div style={{ fontSize: '0.75em', marginTop: '2px' }}>
-                                      +{aciertos.subcampeon} pts
-                                    </div>
-                                  )}
-                                </td>
-                                <td className={aciertos.tercero ? "bg-success text-white" : ""}>
-                                  {prediccion.tercero}
-                                  {aciertos.tercero && (
-                                    <div style={{ fontSize: '0.75em', marginTop: '2px' }}>
-                                      +{aciertos.tercero} pts
-                                    </div>
-                                  )}
-                                </td>
-                                <td className={aciertos.cuarto ? "bg-success text-white" : ""}>
-                                  {prediccion.cuarto}
-                                  {aciertos.cuarto && (
-                                    <div style={{ fontSize: '0.75em', marginTop: '2px' }}>
-                                      +{aciertos.cuarto} pts
-                                    </div>
-                                  )}
-                                </td>
-                                <td className={aciertos.quinto ? "bg-success text-white" : ""}>
-                                  {prediccion.quinto}
-                                  {aciertos.quinto && (
-                                    <div style={{ fontSize: '0.75em', marginTop: '2px' }}>
-                                      +{aciertos.quinto} pts
-                                    </div>
-                                  )}
-                                </td>
-                                <td className={aciertos.sexto ? "bg-success text-white" : ""}>
-                                  {prediccion.sexto}
-                                  {aciertos.sexto && (
-                                    <div style={{ fontSize: '0.75em', marginTop: '2px' }}>
-                                      +{aciertos.sexto} pts
-                                    </div>
-                                  )}
-                                </td>
-                                <td className={aciertos.quinceto ? "bg-success text-white" : ""}>
-                                  {prediccion.quinceto}
-                                  {aciertos.quinceto && (
-                                    <div style={{ fontSize: '0.75em', marginTop: '2px' }}>
-                                      +{aciertos.quinceto} pts
-                                    </div>
-                                  )}
-                                </td>
-                                <td className={aciertos.dieciseisavo ? "bg-success text-white" : ""}>
-                                  {prediccion.dieciseisavo}
-                                  {aciertos.dieciseisavo && (
-                                    <div style={{ fontSize: '0.75em', marginTop: '2px' }}>
-                                      +{aciertos.dieciseisavo} pts
-                                    </div>
-                                  )}
-                                </td>
-                                <td className={aciertos.copa_chile ? "bg-success text-white" : ""}>
-                                  {prediccion.copa_chile}
-                                  {aciertos.copa_chile && (
-                                    <div style={{ fontSize: '0.75em', marginTop: '2px' }}>
-                                      +{aciertos.copa_chile} pts
-                                    </div>
-                                  )}
-                                </td>
-                                <td className={aciertos.copa_liga ? "bg-success text-white" : ""}>
-                                  {prediccion.copa_liga}
-                                  {aciertos.copa_liga && (
-                                    <div style={{ fontSize: '0.75em', marginTop: '2px' }}>
-                                      +{aciertos.copa_liga} pts
-                                    </div>
-                                  )}
-                                </td>
-                                <td className={aciertos.goleador ? "bg-success text-white" : ""}>
-                                  {prediccion.goleador}
-                                  {aciertos.goleador && (
-                                    <div style={{ fontSize: '0.75em', marginTop: '2px' }}>
-                                      +{aciertos.goleador} pts
-                                    </div>
-                                  )}
-                                </td>
-                                <td className="table-warning">
-                                  <strong style={{ fontSize: '1.1em', color: '#d63384' }}>
-                                    {puntosTotales} pts
-                                  </strong>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-          
-          <div className="text-center mt-4">
-            <a href="#top" className="btn btn-outline-primary">Volver arriba</a>
-          </div>
-        </div>
-      )}
-
-      {/* Las secciones normales solo se muestran si NO es cuadro-final */}
       {jornadaActual !== "999" && (
         <>
           {/* 2. Ranking por jornada */}

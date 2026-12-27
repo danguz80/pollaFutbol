@@ -663,7 +663,8 @@ export default function AdminSudamericanaResultados() {
   const jornadasOrdenadas = [...jornadas].sort((a, b) => a.numero - b.numero);
 
   return (
-    <div className="container mt-4">
+    <div className="app-dark-shell">
+    <div className="container mt-4 pb-5">
       <NavegacionSudamericana />
       
       <div className="d-flex justify-content-between align-items-center mb-4">
@@ -1048,6 +1049,7 @@ export default function AdminSudamericanaResultados() {
           </div>
         </div>
       )}
+    </div>
     </div>
   );
 }

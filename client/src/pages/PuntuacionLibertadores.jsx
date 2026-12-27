@@ -91,10 +91,12 @@ export default function PuntuacionLibertadores() {
 
   if (loading) {
     return (
+      <div className="app-dark-shell">
       <div className="container mt-5 text-center">
         <div className="spinner-border text-danger" role="status">
           <span className="visually-hidden">Cargando...</span>
         </div>
+      </div>
       </div>
     );
   }
@@ -103,6 +105,7 @@ export default function PuntuacionLibertadores() {
   const ordenFases = ['FASE DE GRUPOS', 'CLASIFICACIÓN', 'OCTAVOS', 'CUARTOS', 'SEMIFINALES', 'FINAL', 'CAMPEÓN'];
 
   return (
+    <div className="app-dark-shell">
     <div className="container mt-4 mb-5">
       <div className="text-center mb-4">
         <h1 className="display-6 fw-bold text-danger">🏆 Sistema de Puntuación - Libertadores</h1>
@@ -217,6 +220,7 @@ export default function PuntuacionLibertadores() {
           ← Volver a Libertadores
         </button>
       </div>
+    </div>
     </div>
   );
 }

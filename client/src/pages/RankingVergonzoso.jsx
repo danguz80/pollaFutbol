@@ -71,6 +71,7 @@ export default function RankingVergonzoso() {
   const sinResultados = sinTitulo.length === 0 && ultimosLugares.length === 0;
 
   return (
+    <div className="app-dark-shell">
     <div className="container mt-4 mb-5">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <button className="btn btn-outline-secondary" onClick={() => navigate('/')}>
@@ -153,6 +154,7 @@ export default function RankingVergonzoso() {
           )}
         </div>
       )}
+    </div>
     </div>
   );
 }

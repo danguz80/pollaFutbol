@@ -54,8 +54,9 @@ function Register() {
   };
 
   return (
-    <div className="container mt-4">
-      <h2>Registro de Participante</h2>
+    <div className="app-dark-shell">
+    <div className="container mt-4" style={{ maxWidth: 480 }}>
+      <h2 className="font-extrabold text-ink-950">Registro de Participante</h2>
       {error && <div className="alert alert-danger">{error}</div>}
       <form onSubmit={handleSubmit} className="mt-3">
         <div className="mb-3">
@@ -108,6 +109,7 @@ function Register() {
           Registrarme
         </button>
       </form>
+    </div>
     </div>
   );
 }

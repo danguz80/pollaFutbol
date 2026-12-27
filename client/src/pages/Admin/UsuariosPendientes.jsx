@@ -38,7 +38,8 @@ function UsuariosPendientes() {
   }, []);
 
   return (
-    <div className="container mt-4">
+    <div className="app-dark-shell">
+    <div className="container mt-4 pb-5">
       <h2>Usuarios Pendientes de Activación</h2>
       {usuarios.length === 0 ? (
         <p>No hay usuarios pendientes.</p>
@@ -66,6 +67,7 @@ function UsuariosPendientes() {
           </tbody>
         </table>
       )}
+    </div>
     </div>
   );
 }

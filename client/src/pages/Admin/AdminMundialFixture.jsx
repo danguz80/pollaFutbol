@@ -475,7 +475,8 @@ export default function AdminMundialFixture() {
   };
 
   return (
-    <div className="container mt-4">
+    <div className="app-dark-shell">
+    <div className="container mt-4 pb-5">
       {/* Header */}
       <div className="mb-4">
         <div className="d-flex justify-content-between align-items-center mb-3">
@@ -607,6 +608,7 @@ export default function AdminMundialFixture() {
           <li>Los bonus se pueden ajustar desde la sección <strong>Resultados y Jornadas</strong>.</li>
         </ul>
       </div>
+    </div>
     </div>
   );
 }

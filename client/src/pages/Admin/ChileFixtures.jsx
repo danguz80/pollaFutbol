@@ -45,7 +45,8 @@ function ChileFixtures() {
     };
 
     return (
-        <div className="container mt-4">
+        <div className="app-dark-shell">
+        <div className="container mt-4 pb-5">
             <h2>⚽ Partidos Liga Chilena (API-Football)</h2>
 
             <div className="row g-3 mb-4">
@@ -131,6 +132,7 @@ function ChileFixtures() {
             )}
 
             {partidos.length === 0 && !loading && <p>No hay partidos en ese filtro.</p>}
+        </div>
         </div>
     );
 }

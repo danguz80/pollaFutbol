@@ -58,7 +58,8 @@ export default function FixtureTorneoNacional() {
   };
 
   return (
-    <div className="container mt-4">
+    <div className="app-dark-shell">
+    <div className="container mt-4 pb-5">
       <div className="d-flex justify-content-between align-items-center mb-4">
         <h2>📋 Importar Fixture Torneo Nacional</h2>
         <button 
@@ -140,6 +141,7 @@ Jornada 2
           </ul>
         </div>
       </div>
+    </div>
     </div>
   );
 }

@@ -119,18 +119,21 @@ export default function Libertadores() {
 
   if (loading) {
     return (
+      <div className="app-dark-shell">
       <div className="container text-center mt-5">
         <div className="spinner-border text-primary" role="status">
           <span className="visually-hidden">Cargando...</span>
         </div>
       </div>
+      </div>
     );
   }
 
   return (
+    <div className="app-dark-shell">
     <div className="container mt-4">
       <div className="text-center mb-4">
-        <h1 className="display-5 fw-bold">🔴 Copa Libertadores 2026</h1>
+        <h1 className="display-5 fw-bold text-ink-950">🔴 Copa Libertadores 2026</h1>
         <p className="text-muted">La competición más importante de clubes de Sudamérica</p>
       </div>
 
@@ -295,6 +298,7 @@ export default function Libertadores() {
           )}
         </div>
       </div>
+    </div>
     </div>
   );
 }

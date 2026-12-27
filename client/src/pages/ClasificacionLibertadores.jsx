@@ -1074,9 +1074,10 @@ export default function ClasificacionLibertadores() {
   };
 
   return (
+    <div className="app-dark-shell">
     <div className="container mt-4">
       <div className="text-center mb-4">
-        <h1 className="display-5 fw-bold">📋 Clasificación - Pronósticos Libertadores</h1>
+        <h1 className="display-5 fw-bold text-ink-950">📋 Clasificación - Pronósticos Libertadores</h1>
         <p className="text-muted">Visualiza todos los pronósticos entregados por los jugadores</p>
       </div>
 
@@ -2820,6 +2821,7 @@ export default function ClasificacionLibertadores() {
           </div>
         </div>
       )}
+    </div>
     </div>
   );
 }

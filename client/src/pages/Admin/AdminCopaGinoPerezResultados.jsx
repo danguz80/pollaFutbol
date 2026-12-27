@@ -326,9 +326,10 @@ export default function AdminCopaGinoPerezResultados() {
     }
   };
 
-  if (loading) return <div className="text-center mt-4">Cargando...</div>;
+  if (loading) return <div className="app-dark-shell"><div className="text-center mt-4 pb-4">Cargando...</div></div>;
 
   return (
+    <div className="app-dark-shell">
     <div className="container mt-4 mb-5">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <button className="btn btn-outline-secondary" onClick={() => navigate('/copa-gino-perez')}>
@@ -634,6 +635,7 @@ export default function AdminCopaGinoPerezResultados() {
           </div>
         </>
       )}
+    </div>
     </div>
   );
 }
