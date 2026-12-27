@@ -434,7 +434,7 @@ export default function Home() {
                         key={a.to}
                         variant={a.variant}
                         onClick={() => navigate(a.to)}
-                        className="w-[104px] sm:w-[120px] flex-col px-1 py-1.5 gap-0.5"
+                        className="w-[104px] sm:w-[120px] flex-col px-[4.2px] py-[6.3px] gap-0.5"
                     >
                         <span className="text-xl">{a.emoji}</span>
                         <span className="text-xs sm:text-sm leading-tight">{a.label}</span>
@@ -444,7 +444,7 @@ export default function Home() {
                     <Button
                         variant="outline"
                         onClick={() => navigate("/copa-gino-perez")}
-                        className="w-[104px] sm:w-[120px] flex-col px-1 py-1.5 gap-0.5"
+                        className="w-[104px] sm:w-[120px] flex-col px-[4.2px] py-[6.3px] gap-0.5"
                     >
                         <span className="text-xl">⚽</span>
                         <span className="text-xs sm:text-sm leading-tight">Copa Gino Pérez</span>
