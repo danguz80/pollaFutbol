@@ -428,26 +428,26 @@ export default function Home() {
             </h1>
 
             {/* Botones de acceso directo al campeonato */}
-            <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 gap-2 mb-6">
+            <div className="flex flex-wrap justify-center gap-2 mb-6">
                 {accesosVisibles.map((a) => (
                     <Button
                         key={a.to}
                         variant={a.variant}
                         onClick={() => navigate(a.to)}
-                        className="w-full flex-col py-2 h-full gap-0.5"
+                        className="w-[104px] sm:w-[120px] flex-col px-1 py-1.5 gap-0.5"
                     >
-                        <span className="text-lg">{a.emoji}</span>
-                        <span className="text-[0.65rem] sm:text-xs leading-tight">{a.label}</span>
+                        <span className="text-xl">{a.emoji}</span>
+                        <span className="text-xs sm:text-sm leading-tight">{a.label}</span>
                     </Button>
                 ))}
                 {usuario && (usuario.activo_copa_gino_perez || usuario.rol === 'admin') && mostrarCopaGinoPerez && (
                     <Button
                         variant="outline"
                         onClick={() => navigate("/copa-gino-perez")}
-                        className="w-full flex-col py-2 h-full gap-0.5"
+                        className="w-[104px] sm:w-[120px] flex-col px-1 py-1.5 gap-0.5"
                     >
-                        <span className="text-lg">⚽</span>
-                        <span className="text-[0.65rem] sm:text-xs leading-tight">Copa Gino Pérez</span>
+                        <span className="text-xl">⚽</span>
+                        <span className="text-xs sm:text-sm leading-tight">Copa Gino Pérez</span>
                     </Button>
                 )}
             </div>
