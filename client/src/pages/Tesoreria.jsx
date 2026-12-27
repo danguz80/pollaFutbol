@@ -73,6 +73,9 @@ export default function Tesoreria() {
   const [respaldando, setRespaldando] = useState(false);
   const [limpiando, setLimpiando] = useState(false);
   const [mensajeRespaldo, setMensajeRespaldo] = useState("");
+  const [anioVer, setAnioVer] = useState(null);
+  const [detalleHistorico, setDetalleHistorico] = useState([]);
+  const [cargandoHistorico, setCargandoHistorico] = useState(false);
 
   // ─── Cargar datos iniciales ───────────────────────────────
   const cargarDatos = useCallback(async () => {
@@ -177,6 +180,22 @@ export default function Tesoreria() {
       setMensajeRespaldo(`❌ ${err.message}`);
     } finally {
       setLimpiando(false);
+    }
+  };
+
+  const verHistorico = async (anio) => {
+    setAnioVer(anio);
+    setCargandoHistorico(true);
+    try {
+      const res = await fetch(`${API_URL}/api/tesoreria/historico?anio=${anio}`, { headers: authHeaders() });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Error al obtener el histórico");
+      setDetalleHistorico(data);
+    } catch (err) {
+      setMensajeRespaldo(`❌ ${err.message}`);
+      setDetalleHistorico([]);
+    } finally {
+      setCargandoHistorico(false);
     }
   };
 
@@ -688,12 +707,66 @@ export default function Tesoreria() {
           )}
           {aniosRespaldados.length > 0 && (
             <div className="mt-3">
-              <strong>Años ya respaldados:</strong>{" "}
+              <strong>Años ya respaldados (clic para ver el detalle):</strong>{" "}
               {aniosRespaldados.map((a) => (
-                <Badge bg="secondary" className="me-1" key={a.anio}>
+                <Badge
+                  bg={anioVer === a.anio ? "primary" : "secondary"}
+                  className="me-1"
+                  style={{ cursor: "pointer" }}
+                  key={a.anio}
+                  onClick={() => verHistorico(a.anio)}
+                >
                   {a.anio} ({a.registros})
                 </Badge>
               ))}
+            </div>
+          )}
+
+          {cargandoHistorico && (
+            <div className="text-center mt-3">
+              <Spinner animation="border" size="sm" variant="secondary" />
+            </div>
+          )}
+
+          {anioVer && !cargandoHistorico && (
+            <div className="mt-3">
+              <h6>Detalle respaldado de {anioVer}</h6>
+              {detalleHistorico.length === 0 ? (
+                <p className="text-muted">No hay registros respaldados para este año.</p>
+              ) : (
+                <div className="table-responsive">
+                  <Table striped bordered hover size="sm" className="mb-0">
+                    <thead className="table-secondary">
+                      <tr>
+                        <th>Torneo</th>
+                        <th>Tipo</th>
+                        <th>Jugador</th>
+                        <th>Referencia</th>
+                        <th className="text-end">Monto</th>
+                        <th className="text-center">Estado</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {detalleHistorico.map((h) => (
+                        <tr key={h.id}>
+                          <td>{TORNEOS.find((t) => t.key === h.torneo)?.label || h.torneo}</td>
+                          <td>{h.tipo === "pago" ? "Cuota" : "Premio"}</td>
+                          <td>{h.usuario_nombre}</td>
+                          <td>{h.referencia}</td>
+                          <td className="text-end">${formatCLP(h.monto)}</td>
+                          <td className="text-center">
+                            {h.estado ? (
+                              <Badge bg="success">{h.tipo === "pago" ? "Pagado" : "Entregado"}</Badge>
+                            ) : (
+                              <Badge bg="warning" text="dark">Pendiente</Badge>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Table>
+                </div>
+              )}
             </div>
           )}
         </Card.Body>
