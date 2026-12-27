@@ -114,7 +114,8 @@ export default function AdminSudamericanaGestion() {
   };
 
   return (
-    <div className="container mt-4">
+    <div className="app-dark-shell">
+    <div className="container mt-4 pb-5">
       {/* Botonera Principal Sudamericana */}
       <div className="mb-4 text-center d-flex gap-3 justify-content-center flex-wrap">
         <button 
@@ -298,6 +299,7 @@ export default function AdminSudamericanaGestion() {
           <li>Después de eliminar, puedes generar el fixture del nuevo año</li>
         </ul>
       </div>
+    </div>
     </div>
   );
 }

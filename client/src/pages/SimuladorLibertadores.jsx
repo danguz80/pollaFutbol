@@ -373,11 +373,12 @@ export default function SimuladorLibertadores() {
   const jornadasOrdenadas = [...jornadas].sort((a, b) => a.numero - b.numero);
 
   return (
+    <div className="app-dark-shell">
     <div className="container mt-4">
       <NavegacionLibertadores />
 
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <h2>🎮 Simulador de Resultados - Copa Libertadores</h2>
+      <div className="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-4">
+        <h2 className="mb-0 text-ink-950">🎮 Simulador de Resultados - Copa Libertadores</h2>
         <button className="btn btn-secondary" onClick={() => navigate("/libertadores")}>
           ← Volver
         </button>
@@ -586,6 +587,7 @@ export default function SimuladorLibertadores() {
           </div>
         </div>
       )}
+    </div>
     </div>
   );
 }

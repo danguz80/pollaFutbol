@@ -223,6 +223,7 @@ export default function SimuladorSudamericana() {
   const jornadasOrdenadas = [...jornadas].sort((a, b) => a.numero - b.numero);
 
   return (
+    <div className="app-dark-shell">
     <div className="container mt-4">
       <NavegacionSudamericana />
 
@@ -436,6 +437,7 @@ export default function SimuladorSudamericana() {
           </div>
         </div>
       )}
+    </div>
     </div>
   );
 }

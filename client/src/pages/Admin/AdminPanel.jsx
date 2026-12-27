@@ -352,7 +352,8 @@ export default function AdminPanel() {
   };
 
   return (
-    <div className="container mt-4">
+    <div className="app-dark-shell">
+    <div className="container mt-4 pb-5">
       <h2>⚙️ Panel de Administración</h2>
       <div className="mb-3 d-flex gap-2 flex-wrap">
         <button onClick={() => navigate("/admin/torneo-nacional")} className="btn btn-primary">
@@ -487,6 +488,7 @@ export default function AdminPanel() {
           </div>
         </>
       )}
+    </div>
     </div>
   );
 }

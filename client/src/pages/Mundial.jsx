@@ -153,18 +153,21 @@ export default function Mundial() {
 
   if (loading) {
     return (
-      <div className="container text-center mt-5">
-        <div className="spinner-border text-primary" role="status">
-          <span className="visually-hidden">Cargando...</span>
+      <div className="app-dark-shell">
+        <div className="container text-center mt-5 pb-5">
+          <div className="spinner-border text-primary" role="status">
+            <span className="visually-hidden">Cargando...</span>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="container mt-4">
+    <div className="app-dark-shell">
+    <div className="container mt-4 pb-5">
       <div className="text-center mb-4">
-        <h1 className="display-5 fw-bold">🌍 Mundial 2026</h1>
+        <h1 className="display-5 fw-bold text-ink-950">🌍 Mundial 2026</h1>
         <p className="text-muted">La Copa del Mundo en Estados Unidos, México y Canadá</p>
       </div>
 
@@ -361,6 +364,7 @@ export default function Mundial() {
           )}
         </div>
       </div>
+    </div>
     </div>
   );
 }

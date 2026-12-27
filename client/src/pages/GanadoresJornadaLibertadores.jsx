@@ -111,7 +111,7 @@ export default function GanadoresJornadaLibertadores() {
     fetchData();
   }, []);
 
-  if (loading) return <div className="text-center mt-4">Cargando...</div>;
+  if (loading) return <div className="app-dark-shell"><div className="text-center mt-4">Cargando...</div></div>;
 
   // --- Tabla de ganadores por jornada ---
   const jornadasConGanadores = Object.entries(ganadoresPorJornada)
@@ -216,6 +216,7 @@ export default function GanadoresJornadaLibertadores() {
 
   // --- Render ---
   return (
+    <div className="app-dark-shell">
     <div className="container mt-4">
       <div className="text-center mb-4">
         <h1 className="display-5 fw-bold" style={{ color: '#d32f2f' }}>🔴 Copa Libertadores 2026</h1>
@@ -282,6 +283,7 @@ export default function GanadoresJornadaLibertadores() {
         </table>
       </div>
 
+    </div>
     </div>
   );
 }

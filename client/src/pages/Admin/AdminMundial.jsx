@@ -186,7 +186,8 @@ export default function AdminMundial() {
   };
 
   return (
-    <div className="container mt-4">
+    <div className="app-dark-shell">
+    <div className="container mt-4 pb-5">
       <div className="d-flex justify-content-between align-items-center mb-4">
         <h1>🌍 Admin Mundial 2026</h1>
         <button 
@@ -369,6 +370,7 @@ export default function AdminMundial() {
           <li><strong>📊 Calcular Puntos:</strong> Calcular puntos de los usuarios según sus pronósticos</li>
         </ul>
       </div>
+    </div>
     </div>
   );
 }

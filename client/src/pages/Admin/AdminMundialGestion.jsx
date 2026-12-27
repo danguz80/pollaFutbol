@@ -128,7 +128,8 @@ export default function AdminMundialGestion() {
   };
 
   return (
-    <div className="container mt-4">
+    <div className="app-dark-shell">
+    <div className="container mt-4 pb-5">
       <div className="mb-4">
         <div className="d-flex justify-content-between align-items-center mb-3">
           <h2>🔧 Gestión y Respaldo - Mundial 2026</h2>
@@ -297,6 +298,7 @@ export default function AdminMundialGestion() {
           </ul>
         </div>
       </div>
+    </div>
     </div>
   );
 }

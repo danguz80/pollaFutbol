@@ -1013,9 +1013,10 @@ export default function ClasificacionSudamericana() {
   };
 
   return (
+    <div className="app-dark-shell">
     <div className="container mt-4">
       <div className="text-center mb-4">
-        <h1 className="display-5 fw-bold">📋 Clasificación - Pronósticos Sudamericana</h1>
+        <h1 className="display-5 fw-bold text-ink-950">📋 Clasificación - Pronósticos Sudamericana</h1>
         <p className="text-muted">Visualiza todos los pronósticos entregados por los jugadores</p>
       </div>
 
@@ -2300,6 +2301,7 @@ export default function ClasificacionSudamericana() {
           </div>
         </div>
       )}
+    </div>
     </div>
   );
 }

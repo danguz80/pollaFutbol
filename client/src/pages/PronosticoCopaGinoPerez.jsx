@@ -266,7 +266,7 @@ export default function PronosticoCopaGinoPerez() {
     }
   };
 
-  if (loading) return <div className="text-center mt-4">Cargando...</div>;
+  if (loading) return <div className="app-dark-shell"><div className="text-center mt-4 pt-4 pb-5">Cargando...</div></div>;
 
   const nombrePartidoFijo = (partidosFijosGrupo, partidoId) => {
     const p = partidosFijosGrupo.find(x => x.id === partidoId);
@@ -274,6 +274,7 @@ export default function PronosticoCopaGinoPerez() {
   };
 
   return (
+    <div className="app-dark-shell">
     <div className="container mt-4 mb-5 cgp-pronostico">
       <style>{`
         .cgp-pronostico .cgp-card {
@@ -443,6 +444,7 @@ export default function PronosticoCopaGinoPerez() {
           </>
         )}
       </div>
+    </div>
     </div>
   );
 }

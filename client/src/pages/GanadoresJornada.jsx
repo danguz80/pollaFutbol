@@ -202,7 +202,8 @@ export default function GanadoresJornada() {
 
   // --- Render ---
   return (
-    <div className="container mt-4">
+    <div className="app-dark-shell">
+    <div className="container mt-4 pb-5">
       <AccesosDirectos />
       <CuentaRegresivaGlobal />
       <h2 className="text-center" style={headerStyle}>GANADORES POR JORNADA</h2>
@@ -252,6 +253,7 @@ export default function GanadoresJornada() {
         </table>
       </div>
 
+    </div>
     </div>
   );
 }

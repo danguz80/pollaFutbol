@@ -110,8 +110,9 @@ export default function Campeonato() {
   if (!usuario) {
     // VISITA
     return (
-      <div className="container text-center mt-5">
-        <h2>🏆 Campeonato Itaú</h2>
+      <div className="app-dark-shell">
+      <div className="container text-center mt-5 pb-5">
+        <h2 className="text-ink-950">🏆 Campeonato Itaú</h2>
         <p>Para participar, debes estar registrado.</p>
         <div className="d-flex justify-content-center gap-3">
           <button className="btn btn-primary" onClick={() => navigate("/register")}>
@@ -121,6 +122,7 @@ export default function Campeonato() {
             Iniciar sesión
           </button>
         </div>
+      </div>
       </div>
     );
   }
@@ -227,7 +229,8 @@ export default function Campeonato() {
   if (usuario.rol === "jugador" || usuario.rol === "tesorero") {
     // JUGADOR / TESORERO
     return (
-      <div className="container mt-5">
+      <div className="app-dark-shell">
+      <div className="container mt-5 pb-5">
         {subMenu}
         {ultimoGanador && (
           <div className="alert alert-success text-center mb-4" style={{ fontWeight: 'bold', fontSize: '1.1em', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
@@ -253,13 +256,15 @@ export default function Campeonato() {
         {/* Cuenta regresiva global */}
         <CuentaRegresivaGlobal />
       </div>
+      </div>
     );
   }
 
   if (usuario.rol === "admin") {
     // ADMIN
     return (
-      <div className="container mt-5">
+      <div className="app-dark-shell">
+      <div className="container mt-5 pb-5">
         {subMenu}
         {ultimoGanador && (
           <div className="alert alert-success text-center mb-4" style={{ fontWeight: 'bold', fontSize: '1.1em', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
@@ -280,6 +285,7 @@ export default function Campeonato() {
         {resumenRanking}
         {/* Resumen de ganadores */}
         {resumenGanadores}
+      </div>
       </div>
     );
   }

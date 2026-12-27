@@ -136,21 +136,24 @@ export default function EstadisticasMundial() {
 
   if (loading) {
     return (
-      <div className="container mt-5">
-        <div className="text-center">
-          <div className="spinner-border text-primary" role="status">
-            <span className="visually-hidden">Cargando...</span>
+      <div className="app-dark-shell">
+        <div className="container mt-5 pb-5">
+          <div className="text-center">
+            <div className="spinner-border text-primary" role="status">
+              <span className="visually-hidden">Cargando...</span>
+            </div>
+            <p className="mt-3">Cargando estadísticas...</p>
           </div>
-          <p className="mt-3">Cargando estadísticas...</p>
         </div>
       </div>
     );
   }
 
   return (
+    <div className="app-dark-shell">
     <div className="container mt-4 mb-5">
       <div className="text-center mb-4">
-        <h1 className="display-5 fw-bold">📊 Estadísticas — Mundial 2026</h1>
+        <h1 className="display-5 fw-bold text-ink-950">📊 Estadísticas — Mundial 2026</h1>
         <p className="lead text-muted">Tablas de grupos reales vs. tus pronósticos</p>
       </div>
 
@@ -258,6 +261,7 @@ export default function EstadisticasMundial() {
           ← Volver al Mundial
         </button>
       </div>
+    </div>
     </div>
   );
 }

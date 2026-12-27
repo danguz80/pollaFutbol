@@ -120,6 +120,7 @@ export default function ResumenJornadaLibertadores() {
 
   if (loading) {
     return (
+      <div className="app-dark-shell">
       <div className="container mt-5">
         <div className="text-center py-5">
           <div className="spinner-border text-primary" role="status">
@@ -127,12 +128,14 @@ export default function ResumenJornadaLibertadores() {
           </div>
         </div>
       </div>
+      </div>
     );
   }
 
   return (
+    <div className="app-dark-shell">
     <div className="container-fluid mt-4 px-4">
-      <h2 className="text-center mb-4">📊 Resumen de Jornada - Copa Libertadores</h2>
+      <h2 className="text-center mb-4 text-ink-950">📊 Resumen de Jornada - Copa Libertadores</h2>
 
       <NavegacionLibertadores />
 
@@ -307,6 +310,7 @@ export default function ResumenJornadaLibertadores() {
           No hay pronósticos disponibles para esta jornada aún.
         </div>
       ) : null}
+    </div>
     </div>
   );
 }

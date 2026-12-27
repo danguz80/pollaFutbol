@@ -171,6 +171,7 @@ export default function AdminNotificaciones() {
 
   if (loading) {
     return (
+      <div className="app-dark-shell">
       <div className="container mt-5">
         <div className="text-center">
           <div className="spinner-border text-primary" role="status">
@@ -178,11 +179,13 @@ export default function AdminNotificaciones() {
           </div>
         </div>
       </div>
+      </div>
     );
   }
 
   return (
-    <div className="container mt-4">
+    <div className="app-dark-shell">
+    <div className="container mt-4 pb-5">
       <div className="d-flex justify-content-between align-items-center mb-4">
         <h2>
           <i className="bi bi-bell-fill me-2"></i>
@@ -445,6 +448,7 @@ export default function AdminNotificaciones() {
           </div>
         </div>
       )}
+    </div>
     </div>
   );
 }

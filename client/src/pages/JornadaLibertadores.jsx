@@ -570,31 +570,36 @@ export default function JornadaLibertadores() {
 
   if (loading) {
     return (
+      <div className="app-dark-shell">
       <div className="container text-center mt-5">
         <div className="spinner-border text-danger" role="status">
           <span className="visually-hidden">Cargando...</span>
         </div>
+      </div>
       </div>
     );
   }
 
   if (!jornada) {
     return (
+      <div className="app-dark-shell">
       <div className="container text-center mt-5">
         <div className="alert alert-danger">Jornada no encontrada</div>
         <button className="btn btn-primary" onClick={() => navigate("/libertadores")}>
           Volver a Libertadores
         </button>
       </div>
+      </div>
     );
   }
 
   return (
+    <div className="app-dark-shell">
     <div className="container mt-4 mb-5">
       <div className="text-center mb-4">
         <h1 className="display-6 fw-bold text-danger">🔴 Copa Libertadores 2026</h1>
-        
-        <h2 className="h4 mb-1">Jornada {numero}</h2>
+
+        <h2 className="h4 mb-1 text-ink-950">Jornada {numero}</h2>
         <p className="text-muted small mb-3">{getSubtitulo(Number(numero))}</p>
       </div>
         
@@ -1048,6 +1053,7 @@ export default function JornadaLibertadores() {
           ← Volver a Libertadores
         </button>
       </div>
+    </div>
     </div>
   );
 }

@@ -43,8 +43,8 @@ export default function MisPronosticos() {
             });
     }, []);
 
-    if (loading) return <div className="text-center mt-4">Cargando...</div>;
-    if (sinToken) return <div className="alert alert-warning text-center mt-4">Debes iniciar sesión para ver tus pronósticos.</div>;
+    if (loading) return <div className="app-dark-shell"><div className="text-center mt-4 pt-4 pb-5">Cargando...</div></div>;
+    if (sinToken) return <div className="app-dark-shell"><div className="container pt-4 pb-5"><div className="alert alert-warning text-center mt-4">Debes iniciar sesión para ver tus pronósticos.</div></div></div>;
 
     const pronosticosUnicos = [];
     const seen = new Set();
@@ -76,8 +76,9 @@ export default function MisPronosticos() {
     };
 
     return (
-        <div className="container mt-4" style={{ padding: 0 }}>
-            <h2 className="mb-4 text-center">📊 Mis Pronósticos y Puntajes</h2>
+        <div className="app-dark-shell">
+        <div className="container mt-4 pb-5" style={{ padding: 0 }}>
+            <h2 className="mb-4 text-center text-ink-950">📊 Mis Pronósticos y Puntajes</h2>
 
             <AccesosDirectos />
             <CuentaRegresivaGlobal />
@@ -168,6 +169,7 @@ export default function MisPronosticos() {
             </div>
             {/* --- Si quieres más margen abajo en mobile --- */}
             <div className="mb-4"></div>
+        </div>
         </div>
     );
 }

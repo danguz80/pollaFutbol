@@ -91,10 +91,12 @@ export default function PuntuacionSudamericana() {
 
   if (loading) {
     return (
+      <div className="app-dark-shell">
       <div className="container mt-5 text-center">
         <div className="spinner-border text-danger" role="status">
           <span className="visually-hidden">Cargando...</span>
         </div>
+      </div>
       </div>
     );
   }
@@ -103,6 +105,7 @@ export default function PuntuacionSudamericana() {
   const ordenFases = ['FASE DE GRUPOS', 'CLASIFICACIÓN', 'PLAY-OFFS', 'OCTAVOS', 'CUARTOS', 'SEMIFINALES', 'FINAL', 'CAMPEÓN'];
 
   return (
+    <div className="app-dark-shell">
     <div className="container mt-4 mb-5">
       <div className="text-center mb-4">
         <h1 className="display-6 fw-bold text-primary">🏆 Sistema de Puntuación - Sudamericana</h1>
@@ -217,6 +220,7 @@ export default function PuntuacionSudamericana() {
           ← Volver a Sudamericana
         </button>
       </div>
+    </div>
     </div>
   );
 }

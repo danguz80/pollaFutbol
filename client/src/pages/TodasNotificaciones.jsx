@@ -125,6 +125,7 @@ const TodasNotificaciones = () => {
   const noLeidas = notificaciones.filter(n => !n.leida).length;
 
   return (
+    <div className="app-dark-shell">
     <Container className="py-4 todas-notificaciones-page">
       <div className="d-flex justify-content-between align-items-center mb-4">
         <h2 className="mb-0">
@@ -195,6 +196,7 @@ const TodasNotificaciones = () => {
         </div>
       )}
     </Container>
+    </div>
   );
 };
 

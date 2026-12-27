@@ -7,6 +7,7 @@ export default function CopaGinoPerez() {
   const esAdmin = usuario?.rol === 'admin';
 
   return (
+    <div className="app-dark-shell">
     <div className="container mt-4 mb-5">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <button className="btn btn-outline-secondary" onClick={() => navigate('/')}>
@@ -14,7 +15,7 @@ export default function CopaGinoPerez() {
         </button>
       </div>
 
-      <h1 className="text-center mb-1">⚽ Copa Gino Pérez</h1>
+      <h1 className="text-center mb-1 text-ink-950">⚽ Copa Gino Pérez</h1>
       <p className="text-center text-muted mb-4">
         Torneo local de 6 equipos en 2 grupos. Grupo 1: H2, Cokal (Coker), Resto del Mundo.
         Grupo 2: LQQ (Quintero), Los Chavos (Topping), Norte - Sur (Cracking).
@@ -41,6 +42,7 @@ export default function CopaGinoPerez() {
           </button>
         )}
       </div>
+    </div>
     </div>
   );
 }

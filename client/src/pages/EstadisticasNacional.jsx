@@ -99,19 +99,22 @@ export default function Estadisticas() {
 
   if (loading) {
     return (
-      <div className="container mt-5">
+      <div className="app-dark-shell">
+      <div className="container mt-5 pb-5">
         <div className="text-center py-5">
           <div className="spinner-border text-primary" role="status">
             <span className="visually-hidden">Cargando...</span>
           </div>
         </div>
       </div>
+      </div>
     );
   }
 
   return (
-    <div className="container-fluid mt-4 px-4">
-      <h2 className="text-center mb-4">📊 Estadísticas - Torneo Nacional</h2>
+    <div className="app-dark-shell">
+    <div className="container-fluid mt-4 px-4 pb-5">
+      <h2 className="text-center mb-4 text-ink-950">📊 Estadísticas - Torneo Nacional</h2>
 
       {/* Accesos Directos */}
       <AccesosDirectos />
@@ -316,6 +319,7 @@ export default function Estadisticas() {
           )}
         </div>
       </div>
+    </div>
     </div>
   );
 }

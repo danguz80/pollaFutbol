@@ -216,6 +216,7 @@ export default function GanadoresJornadaSudamericana() {
 
   // --- Render ---
   return (
+    <div className="app-dark-shell">
     <div className="container mt-4">
       <div className="text-center mb-4">
         <h1 className="display-5 fw-bold" style={{ color: '#28a745' }}>🟢 Copa Sudamericana 2026</h1>
@@ -281,6 +282,7 @@ export default function GanadoresJornadaSudamericana() {
           </tbody>
         </table>
       </div>
+    </div>
     </div>
   );
 }

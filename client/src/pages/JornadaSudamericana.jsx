@@ -436,26 +436,31 @@ export default function JornadaSudamericana() {
 
   if (loading) {
     return (
+      <div className="app-dark-shell">
       <div className="container text-center mt-5">
         <div className="spinner-border text-success" role="status">
           <span className="visually-hidden">Cargando...</span>
         </div>
+      </div>
       </div>
     );
   }
 
   if (!jornada) {
     return (
+      <div className="app-dark-shell">
       <div className="container text-center mt-5">
         <div className="alert alert-danger">Jornada no encontrada</div>
         <button className="btn btn-primary" onClick={() => navigate("/sudamericana")}>
           Volver a Sudamericana
         </button>
       </div>
+      </div>
     );
   }
 
   return (
+    <div className="app-dark-shell">
     <div className="container mt-4 mb-5">
       <div className="text-center mb-4">
         <h1 className="display-6 fw-bold text-success">🟢 Copa Sudamericana 2026</h1>
@@ -816,6 +821,7 @@ export default function JornadaSudamericana() {
           ← Volver a Sudamericana
         </button>
       </div>
+    </div>
     </div>
   );
 }

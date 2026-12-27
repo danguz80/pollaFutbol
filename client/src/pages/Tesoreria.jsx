@@ -269,14 +269,17 @@ export default function Tesoreria() {
   // ─── Render ──────────────────────────────────────────────
   if (cargando) {
     return (
+      <div className="app-dark-shell">
       <Container className="py-5 text-center">
         <Spinner animation="border" variant="warning" />
         <p className="mt-3">Cargando tesorería...</p>
       </Container>
+      </div>
     );
   }
 
   return (
+    <div className="app-dark-shell">
     <Container fluid className="py-4">
       <h2 className="mb-1">💰 Tesorería</h2>
       <p className="text-muted mb-4">Gestión de cuotas, pagos y premios del campeonato</p>
@@ -566,6 +569,7 @@ export default function Tesoreria() {
         </Card.Body>
       </Card>
     </Container>
+    </div>
   );
 }
 
