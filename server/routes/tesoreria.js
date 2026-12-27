@@ -3,6 +3,7 @@ import express from "express";
 import { pool } from "../db/pool.js";
 import { verifyToken } from "../middleware/verifyToken.js";
 import { authorizeRoles } from "../middleware/authorizeRoles.js";
+import { generarPdfTesoreriaBuffer } from "../utils/pdfTesoreria.js";
 
 const router = express.Router();
 
@@ -505,6 +506,7 @@ async function asegurarTablaHistorico() {
       anio INTEGER NOT NULL,
       torneo TEXT NOT NULL,
       tipo TEXT NOT NULL, -- 'pago' | 'premio'
+      subtipo TEXT, -- para premios: 'jornada' | 'fase_grupos' | 'acumulado_1' | 'acumulado_2' | 'acumulado_3'; null en pagos
       usuario_id INTEGER,
       usuario_nombre TEXT NOT NULL,
       referencia TEXT,
@@ -514,6 +516,55 @@ async function asegurarTablaHistorico() {
       creado_en TIMESTAMP DEFAULT NOW()
     )
   `);
+  // La tabla pudo haberse creado con una versión anterior del esquema (sin
+  // 'subtipo') si /respaldo-anios ya se había llamado antes de este cambio.
+  await pool.query(`ALTER TABLE tesoreria_historico ADD COLUMN IF NOT EXISTS subtipo TEXT`);
+}
+
+// Orden fijo de torneos para listar cuotas y premios siempre en el mismo orden.
+const TORNEOS_ORDEN = ["torneo_nacional", "libertadores", "sudamericana", "mundial"];
+const TORNEOS_LABEL = {
+  torneo_nacional: "Torneo Nacional",
+  libertadores: "Copa Libertadores",
+  sudamericana: "Copa Sudamericana",
+  mundial: "Mundial de Clubes",
+};
+
+function posicionTorneo(torneo) {
+  const idx = TORNEOS_ORDEN.indexOf(torneo);
+  return idx === -1 ? TORNEOS_ORDEN.length : idx;
+}
+
+// Orden de premios dentro de cada torneo: jornadas ascendente (J1, J2, ...),
+// luego fase de grupos, luego acumulado 1°/2°/3°.
+function claveOrdenPremio(subtipo, referencia) {
+  if (subtipo === "jornada") {
+    const n = parseInt(String(referencia).replace(/\D/g, ""), 10);
+    return Number.isFinite(n) ? n : 0;
+  }
+  if (subtipo === "fase_grupos") return 1000;
+  if (subtipo === "acumulado_1") return 2000;
+  if (subtipo === "acumulado_2") return 2001;
+  if (subtipo === "acumulado_3") return 2002;
+  return 9999;
+}
+
+// Ordena un listado crudo de tesoreria_historico: primero todas las cuotas
+// (separadas por torneo), luego todos los premios (agrupados por torneo y en
+// orden ascendente J1, J2, ... + fase de grupos + acumulado). Se usa tanto
+// para la vista web como para el PDF, así ambos quedan siempre coordinados.
+function ordenarHistorico(filas) {
+  const pagos = filas
+    .filter((f) => f.tipo === "pago")
+    .sort((a, b) => posicionTorneo(a.torneo) - posicionTorneo(b.torneo) || a.usuario_nombre.localeCompare(b.usuario_nombre));
+  const premios = filas
+    .filter((f) => f.tipo === "premio")
+    .sort((a, b) =>
+      posicionTorneo(a.torneo) - posicionTorneo(b.torneo) ||
+      claveOrdenPremio(a.subtipo, a.referencia) - claveOrdenPremio(b.subtipo, b.referencia) ||
+      a.usuario_nombre.localeCompare(b.usuario_nombre)
+    );
+  return { pagos, premios };
 }
 
 // GET /api/tesoreria/respaldo-anios — años ya respaldados (para el selector del admin)
@@ -537,14 +588,41 @@ router.get("/historico", ...soloAdminOTesorero, async (req, res) => {
 
   try {
     await asegurarTablaHistorico();
-    const result = await pool.query(
-      `SELECT * FROM tesoreria_historico WHERE anio = $1 ORDER BY torneo, tipo, usuario_nombre`,
-      [anio]
-    );
-    res.json(result.rows);
+    const result = await pool.query(`SELECT * FROM tesoreria_historico WHERE anio = $1`, [anio]);
+    const { pagos, premios } = ordenarHistorico(result.rows);
+    res.json({ pagos, premios });
   } catch (err) {
     console.error("Error al obtener histórico de tesorería:", err);
     res.status(500).json({ error: "Error al obtener histórico de tesorería" });
+  }
+});
+
+// GET /api/tesoreria/historico/:anio/pdf — informe en PDF del respaldo de un año
+router.get("/historico/:anio/pdf", ...soloAdminOTesorero, async (req, res) => {
+  const anio = parseInt(req.params.anio, 10);
+  if (!anio) return res.status(400).json({ error: "Falta el parámetro 'anio'" });
+
+  try {
+    await asegurarTablaHistorico();
+    const result = await pool.query(`SELECT * FROM tesoreria_historico WHERE anio = $1`, [anio]);
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: `No hay un respaldo guardado para el año ${anio}` });
+    }
+    const { pagos, premios } = ordenarHistorico(result.rows);
+    const pdfBuffer = await generarPdfTesoreriaBuffer({
+      anio,
+      pagos,
+      premios,
+      labelTorneo: (torneo) => TORNEOS_LABEL[torneo] || torneo,
+    });
+
+    const nombreArchivo = `TesoreriaRespaldo_${anio}.pdf`;
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="${nombreArchivo}"`);
+    res.send(pdfBuffer);
+  } catch (err) {
+    console.error("Error al generar PDF de tesorería:", err);
+    res.status(500).json({ error: "Error al generar PDF de tesorería" });
   }
 });
 
@@ -564,8 +642,8 @@ router.post("/respaldar", ...soloAdminOTesorero, async (req, res) => {
     await client.query(`DELETE FROM tesoreria_historico WHERE anio = $1`, [anio]);
 
     const pagosResult = await client.query(
-      `INSERT INTO tesoreria_historico (anio, torneo, tipo, usuario_id, usuario_nombre, referencia, monto, estado, fecha)
-       SELECT $1, p.torneo, 'pago', p.usuario_id, u.nombre, 'Cuota', COALESCE(c.cuota, 0), p.cuota_pagada, p.fecha_pago
+      `INSERT INTO tesoreria_historico (anio, torneo, tipo, subtipo, usuario_id, usuario_nombre, referencia, monto, estado, fecha)
+       SELECT $1, p.torneo, 'pago', NULL, p.usuario_id, u.nombre, 'Cuota', COALESCE(c.cuota, 0), p.cuota_pagada, p.fecha_pago
        FROM tesoreria_pagos p
        JOIN usuarios u ON u.id = p.usuario_id
        LEFT JOIN tesoreria_configuracion c ON c.torneo = p.torneo
@@ -573,11 +651,16 @@ router.post("/respaldar", ...soloAdminOTesorero, async (req, res) => {
       [anio]
     );
 
+    // Solo se respaldan los premios que realmente se entregaron: un premio
+    // nunca entregado (p.ej. acumulado 2°/3° en torneos que no reparten a
+    // esas posiciones, o uno aún pendiente) no es dinero que haya salido, así
+    // que no tiene sentido guardarlo como si fuera un premio histórico.
     const premiosResult = await client.query(
-      `INSERT INTO tesoreria_historico (anio, torneo, tipo, usuario_id, usuario_nombre, referencia, monto, estado, fecha)
-       SELECT $1, pe.torneo, 'premio', pe.usuario_id, u.nombre, pe.tipo || ' - ' || pe.referencia, COALESCE(pe.monto, 0), pe.entregado, pe.fecha_entrega
+      `INSERT INTO tesoreria_historico (anio, torneo, tipo, subtipo, usuario_id, usuario_nombre, referencia, monto, estado, fecha)
+       SELECT $1, pe.torneo, 'premio', pe.tipo, pe.usuario_id, u.nombre, pe.referencia, COALESCE(pe.monto, 0), pe.entregado, pe.fecha_entrega
        FROM tesoreria_premios_entregados pe
        JOIN usuarios u ON u.id = pe.usuario_id
+       WHERE pe.entregado = true
        RETURNING id`,
       [anio]
     );

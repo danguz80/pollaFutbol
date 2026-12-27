@@ -9,18 +9,18 @@ import PDFDocument from 'pdfkit';
 // Este módulo es puramente de presentación: el caller (server/routes/
 // resumenAnio.js) arma toda la data ya formateada y acá solo se dibuja.
 
-const COLOR_PRIMARY = '#1e3c72';
-const COLOR_GOLD = '#b8860b';
-const COLOR_TEXT = '#222222';
-const COLOR_MUTED = '#777777';
+export const COLOR_PRIMARY = '#1e3c72';
+export const COLOR_GOLD = '#b8860b';
+export const COLOR_TEXT = '#222222';
+export const COLOR_MUTED = '#777777';
 const COLOR_POSITIVO = '#1a7a3c';
-const COLOR_ROW_BORDER = '#dddddd';
-const COLOR_HEADER_BG = '#f0f0f0';
+export const COLOR_ROW_BORDER = '#dddddd';
+export const COLOR_HEADER_BG = '#f0f0f0';
 const COLOR_VERGUENZA_BG = '#999999';
 const COLOR_VERGUENZA_TEXT = '#ffffff';
 const COLOR_ACUMULADO_BG = '#f8d3d3';
 
-const MARGIN = 36;
+export const MARGIN = 36;
 const PAD_X = 4;
 const PAD_Y = 3;
 
@@ -313,14 +313,14 @@ export function generarPdfResumenAnioBuffer(datos) {
   });
 }
 
-function asegurarEspacio(doc, alturaNecesaria) {
+export function asegurarEspacio(doc, alturaNecesaria) {
   const espacioRestante = doc.page.height - doc.page.margins.bottom - doc.y;
   if (espacioRestante < alturaNecesaria) {
     doc.addPage();
   }
 }
 
-function dibujarBandaTitulo(doc, pageWidth, texto) {
+export function dibujarBandaTitulo(doc, pageWidth, texto) {
   asegurarEspacio(doc, 30);
   const bandY = doc.y;
   const bandH = 24;
@@ -332,7 +332,7 @@ function dibujarBandaTitulo(doc, pageWidth, texto) {
   doc.moveDown(0.4);
 }
 
-function dibujarSubtitulo(doc, pageWidth, texto, tamaño = 11) {
+export function dibujarSubtitulo(doc, pageWidth, texto, tamaño = 11) {
   asegurarEspacio(doc, tamaño + 16);
   doc.moveDown(0.3);
   doc.font('Helvetica-Bold').fontSize(tamaño).fillColor(COLOR_GOLD)
@@ -347,7 +347,7 @@ function dibujarSubtitulo(doc, pageWidth, texto, tamaño = 11) {
  * completo (fondo negro, texto blanco) que abre cada grupo de usuario en la
  * tabla de tesorería, en vez de repetir su nombre en una columna.
  */
-function dibujarTabla(doc, pageWidth, columnas, filas) {
+export function dibujarTabla(doc, pageWidth, columnas, filas) {
   const anchos = columnas.map(c => c.f * pageWidth);
   const xs = [];
   let acc = MARGIN;
