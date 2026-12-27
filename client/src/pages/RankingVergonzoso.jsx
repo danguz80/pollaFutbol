@@ -5,6 +5,19 @@ import axios from 'axios';
 const API_URL = import.meta.env.VITE_API_URL;
 const isMobile = window.innerWidth <= 480;
 
+const COMPETENCIAS_VERGONZOSA = [
+  { clave: 'campeonato', nombre: 'Torneo Nacional' },
+  { clave: 'libertadores', nombre: 'Copa Libertadores' },
+  { clave: 'sudamericana', nombre: 'Copa Sudamericana' },
+  { clave: 'mundial', nombre: 'Mundial de Clubes' },
+];
+
+function listaEnEspanol(nombres) {
+  if (nombres.length === 0) return '';
+  if (nombres.length === 1) return nombres[0];
+  return `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`;
+}
+
 const fotoUrl = (foto) => {
   if (!foto) return null;
   return foto.startsWith('/') ? foto : `/perfil/${foto}`;
@@ -50,6 +63,7 @@ export default function RankingVergonzoso() {
   const [disponible, setDisponible] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [homeConfig, setHomeConfig] = useState(null);
 
   useEffect(() => {
     async function cargarRanking() {
@@ -68,9 +82,16 @@ export default function RankingVergonzoso() {
       }
     }
     cargarRanking();
+    axios.get(`${API_URL}/api/home-config`)
+      .then(res => setHomeConfig(res.data))
+      .catch(() => setHomeConfig({}));
   }, []);
 
   const sinResultados = sinTitulo.length === 0 && ultimosLugares.length === 0;
+
+  const competenciasVisibles = COMPETENCIAS_VERGONZOSA
+    .filter(c => !homeConfig || homeConfig[c.clave] !== false)
+    .map(c => c.nombre);
 
   return (
     <div className="app-dark-shell">
@@ -84,7 +105,7 @@ export default function RankingVergonzoso() {
       <h1 className="text-center mb-1" style={{ color: '#666' }}>Ranking de la Vergüenza</h1>
       <p className="text-center text-muted mb-4">
         Jugadores activos sin ningún título (jornada, acumulado ni fase de grupos) y últimos lugares del
-        acumulado final, en Torneo Nacional, Copa Libertadores, Copa Sudamericana y Mundial de Fútbol
+        acumulado final, en {listaEnEspanol(competenciasVisibles)}
       </p>
 
       {loading ? (
