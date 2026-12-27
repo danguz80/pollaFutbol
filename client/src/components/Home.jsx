@@ -149,7 +149,13 @@ export default function Home() {
             .catch(() => setHomeConfig({}));
     }, []);
 
-    const accesosVisibles = ACCESOS.filter(a => !homeConfig || homeConfig[a.clave] !== false);
+    // El Ranking de la Vergüenza recién tiene datos útiles a partir de
+    // octubre (ver GET /api/ranking-unificado/vergonzosa), así que el acceso
+    // directo tampoco se muestra antes de esa fecha.
+    const vergonzosaDisponible = new Date().getMonth() >= 9; // 0=enero ... 9=octubre
+    const accesosVisibles = ACCESOS
+        .filter(a => !homeConfig || homeConfig[a.clave] !== false)
+        .filter(a => a.clave !== 'ranking_vergonzoso' || vergonzosaDisponible);
     const mostrarCopaGinoPerez = !homeConfig || homeConfig.copa_gino_perez !== false;
 
     const cargarUsuarios = async () => {
