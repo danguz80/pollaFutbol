@@ -126,6 +126,16 @@ router.get('/actual', async (req, res) => {
   }
 });
 
+// Mapea el nombre de competencia que usa titulos.js (ver COMPETENCIAS) a la
+// clave que usa home_config (ver routes/homeConfig.js) -- son distintas solo
+// para Torneo Nacional ('campeonato' en el Home).
+const CLAVE_HOME_CONFIG_POR_COMPETENCIA = {
+  'Torneo Nacional': 'campeonato',
+  'Copa Libertadores': 'libertadores',
+  'Copa Sudamericana': 'sudamericana',
+  'Mundial de Fútbol': 'mundial',
+};
+
 // GET /api/ranking-unificado/vergonzosa - Ranking de la Vergüenza unificado:
 // usa la misma lógica de titulos.js que arma el PDF de Resumen del Año, para
 // que ambos siempre coincidan. Dos listas: `sinTitulo` (jugadores activos que
@@ -144,7 +154,19 @@ router.get('/vergonzosa', async (req, res) => {
       return res.json({ sinTitulo: [], ultimosLugares: [], disponible: false });
     }
     const vergonzosa = await calcularVergonzosa();
-    res.json({ ...vergonzosa, disponible: true });
+
+    // El "último lugar" se muestra por competencia, así que una competencia
+    // oculta en el Home no debe aparecer acá tampoco (sinTitulo no se filtra:
+    // es sobre jugadores sin ningún título, no lista nombres de competencia).
+    const homeConfigResult = await pool.query('SELECT clave, visible FROM home_config').catch(() => ({ rows: [] }));
+    const homeConfig = {};
+    for (const row of homeConfigResult.rows) homeConfig[row.clave] = row.visible;
+    const ultimosLugares = vergonzosa.ultimosLugares.filter((fila) => {
+      const clave = CLAVE_HOME_CONFIG_POR_COMPETENCIA[fila.competencia];
+      return !clave || homeConfig[clave] !== false;
+    });
+
+    res.json({ ...vergonzosa, ultimosLugares, disponible: true });
   } catch (error) {
     console.error('Error obteniendo ranking de la vergüenza:', error);
     res.status(500).json({ error: 'Error obteniendo ranking de la vergüenza' });
