@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import NavegacionMundial from '../components/NavegacionMundial';
+import { TEMPORADA_ACTUAL } from '../utils/temporada';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -111,7 +112,7 @@ export default function PuntuacionMundial() {
     <div className="app-dark-shell">
     <div className="container mt-4 mb-5">
       <div className="text-center mb-4">
-        <h1 className="display-6 fw-bold text-primary">🏆 Sistema de Puntuación - Mundial 2026</h1>
+        <h1 className="display-6 fw-bold text-primary">🏆 Sistema de Puntuación - Mundial {TEMPORADA_ACTUAL}</h1>
         <p className="text-muted">Conoce cómo se asignan los puntos en cada fase del torneo</p>
       </div>
 

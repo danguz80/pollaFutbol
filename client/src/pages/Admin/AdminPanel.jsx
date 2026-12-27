@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { TEMPORADA_ACTUAL } from "../../utils/temporada";
 
 // Accede a la variable de entorno
 const API_BASE_URL = import.meta.env.VITE_API_URL;
@@ -401,13 +402,13 @@ export default function AdminPanel() {
           ⚽ Torneo Nacional
         </button>
         <button onClick={() => navigate("/admin/libertadores")} className="btn btn-warning">
-          🏆 Copa Libertadores 2026
+          🏆 Copa Libertadores {TEMPORADA_ACTUAL}
         </button>
         <button onClick={() => navigate("/admin/sudamericana")} className="btn btn-info">
-          🏆 Copa Sudamericana 2026
+          🏆 Copa Sudamericana {TEMPORADA_ACTUAL}
         </button>
         <button onClick={() => navigate("/admin/mundial")} className="btn btn-success">
-          🌍 Mundial 2026
+          🌍 Mundial {TEMPORADA_ACTUAL}
         </button>
         <button onClick={() => navigate("/admin/notificaciones")} className="btn btn-secondary">
           🔔 Gestión de Notificaciones

@@ -12,6 +12,7 @@ import {
   Spinner,
   Alert,
 } from "react-bootstrap";
+import { TEMPORADA_ACTUAL } from "../utils/temporada";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
@@ -19,7 +20,7 @@ const TORNEOS = [
   { key: "torneo_nacional", label: "Torneo Nacional" },
   { key: "libertadores", label: "Copa Libertadores" },
   { key: "sudamericana", label: "Copa Sudamericana" },
-  { key: "mundial", label: "Mundial 2026" },
+  { key: "mundial", label: `Mundial ${TEMPORADA_ACTUAL}` },
 ];
 
 const CAMPO_ACTIVO = {
@@ -579,7 +580,7 @@ function TablaPremiosPorTorneo({ premios, configuracion, montoSugerido, togglePr
     torneo_nacional: "Torneo Nacional",
     libertadores: "Copa Libertadores",
     sudamericana: "Copa Sudamericana",
-    mundial: "Mundial 2026",
+    mundial: `Mundial ${TEMPORADA_ACTUAL}`,
   };
 
   const TIPO_ORDEN = { jornada: 0, fase_grupos: 1, acumulado_1: 2, acumulado_2: 3, acumulado_3: 4 };

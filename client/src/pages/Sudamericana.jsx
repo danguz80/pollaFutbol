@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import NavegacionSudamericana from '../components/NavegacionSudamericana';
 import HeroSection from '../components/HeroSection';
+import { TEMPORADA_ACTUAL } from '../utils/temporada';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -118,7 +119,7 @@ export default function Sudamericana() {
     <div className="app-dark-shell">
     <div className="container mt-4">
       <div className="text-center mb-4">
-        <h1 className="display-5 fw-bold text-ink-950">🟢 Copa Sudamericana 2026</h1>
+        <h1 className="display-5 fw-bold text-ink-950">🟢 Copa Sudamericana {TEMPORADA_ACTUAL}</h1>
         <p className="text-muted">La segunda competición más importante de clubes de Sudamérica</p>
       </div>
 

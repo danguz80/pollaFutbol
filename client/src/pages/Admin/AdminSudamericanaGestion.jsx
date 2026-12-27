@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { TEMPORADA_ACTUAL } from '../../utils/temporada';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -10,7 +11,7 @@ export default function AdminSudamericanaGestion() {
   const [loadingEliminar, setLoadingEliminar] = useState(false);
   const [respaldoExiste, setRespaldoExiste] = useState(false);
   const [estadisticas, setEstadisticas] = useState(null);
-  const [temporada, setTemporada] = useState(2026); // Temporada actual
+  const [temporada, setTemporada] = useState(TEMPORADA_ACTUAL); // Temporada actual
 
   useEffect(() => {
     verificarRespaldo();
@@ -185,7 +186,7 @@ export default function AdminSudamericanaGestion() {
               }}
             >
               <option value={2025}>2025</option>
-              <option value={2026}>2026</option>
+              <option value={TEMPORADA_ACTUAL}>{TEMPORADA_ACTUAL}</option>
               <option value={2027}>2027</option>
               <option value={2028}>2028</option>
             </select>

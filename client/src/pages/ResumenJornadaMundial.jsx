@@ -5,6 +5,7 @@ import { Pie } from "react-chartjs-2";
 import { Chart as ChartJS, ArcElement, Tooltip, Legend } from "chart.js";
 import NavegacionMundial from "../components/NavegacionMundial";
 import { getMundialLogoPorNombre } from "../utils/mundialLogos";
+import { TEMPORADA_ACTUAL } from "../utils/temporada";
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
@@ -135,7 +136,7 @@ export default function ResumenJornadaMundial() {
   return (
     <div className="app-dark-shell">
     <div className="container-fluid mt-4 px-4 pb-5">
-      <h2 className="text-center mb-4 text-ink-950">📊 Resumen de Jornada - Mundial 2026</h2>
+      <h2 className="text-center mb-4 text-ink-950">📊 Resumen de Jornada - Mundial {TEMPORADA_ACTUAL}</h2>
 
       <NavegacionMundial />
 

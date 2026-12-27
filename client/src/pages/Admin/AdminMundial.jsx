@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { TEMPORADA_ACTUAL } from '../../utils/temporada';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -189,7 +190,7 @@ export default function AdminMundial() {
     <div className="app-dark-shell">
     <div className="container mt-4 pb-5">
       <div className="d-flex justify-content-between align-items-center mb-4">
-        <h1>🌍 Admin Mundial 2026</h1>
+        <h1>🌍 Admin Mundial {TEMPORADA_ACTUAL}</h1>
         <button 
           className="btn btn-secondary"
           onClick={() => navigate('/')}
@@ -253,7 +254,7 @@ export default function AdminMundial() {
       {/* Lista de Jornadas */}
       <div className="card">
         <div className="card-header bg-dark text-white">
-          <h5 className="mb-0">🗓️ Jornadas del Mundial 2026</h5>
+          <h5 className="mb-0">🗓️ Jornadas del Mundial {TEMPORADA_ACTUAL}</h5>
         </div>
         <div className="card-body">
           {loading ? (

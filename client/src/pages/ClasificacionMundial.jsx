@@ -4,6 +4,7 @@ import axios from 'axios';
 import { getMundialLogoPorNombre } from '../utils/mundialLogos';
 import NavegacionMundial from '../components/NavegacionMundial';
 import FireworksEffect from '../components/FireworksEffect';
+import { TEMPORADA_ACTUAL } from '../utils/temporada';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -329,7 +330,7 @@ export default function ClasificacionMundial() {
         setGanadores({
           ...response.data,
           ganadores: ganadoresConPuntaje,
-          mensaje: `Ganadores de la Jornada ${jornadaNumero} - Mundial 2026`
+          mensaje: `Ganadores de la Jornada ${jornadaNumero} - Mundial ${TEMPORADA_ACTUAL}`
         });
       } else {
         setGanadores(null);
@@ -496,7 +497,7 @@ export default function ClasificacionMundial() {
     <div className="app-dark-shell">
     <div className="container mt-4 mb-5" id="top">
       <div className="text-center mb-4">
-        <h1 className="display-5 fw-bold text-ink-950">📋 Clasificación Mundial 2026</h1>
+        <h1 className="display-5 fw-bold text-ink-950">📋 Clasificación Mundial {TEMPORADA_ACTUAL}</h1>
         <p className="lead text-muted">Rankings y pronósticos del Mundial</p>
       </div>
 

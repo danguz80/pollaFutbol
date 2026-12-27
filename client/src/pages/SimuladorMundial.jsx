@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import NavegacionMundial from "../components/NavegacionMundial";
 import { getMundialLogoPorNombre } from "../utils/mundialLogos";
+import { TEMPORADA_ACTUAL } from "../utils/temporada";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -402,7 +403,7 @@ export default function SimuladorMundial() {
       <NavegacionMundial />
 
       <div className="d-flex justify-content-between align-items-center mb-4">
-        <h2>🎮 Simulador de Resultados - Mundial 2026</h2>
+        <h2>🎮 Simulador de Resultados - Mundial {TEMPORADA_ACTUAL}</h2>
         <button className="btn btn-secondary" onClick={() => navigate("/mundial")}>
           ← Volver
         </button>
