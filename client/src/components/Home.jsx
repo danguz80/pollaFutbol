@@ -10,15 +10,14 @@ import Button from "./ui/Button";
 import Card, { CardBody } from "./ui/Card";
 import Avatar from "./ui/Avatar";
 import Badge from "./ui/Badge";
-import { TEMPORADA_ACTUAL } from "../utils/temporada";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
 const ACCESOS = [
   { to: "/campeonato", label: "Campeonato Nacional", emoji: "🏆", variant: "primary", clave: "campeonato" },
-  { to: "/libertadores", label: `Copa Libertadores ${TEMPORADA_ACTUAL}`, emoji: "🔴", variant: "danger", clave: "libertadores" },
-  { to: "/sudamericana", label: `Copa Sudamericana ${TEMPORADA_ACTUAL}`, emoji: "🟢", variant: "success", clave: "sudamericana" },
-  { to: "/mundial", label: `Mundial ${TEMPORADA_ACTUAL}`, emoji: "🌍", variant: "outline", clave: "mundial" },
+  { to: "/libertadores", label: "Copa Libertadores", emoji: "🔴", variant: "danger", clave: "libertadores" },
+  { to: "/sudamericana", label: "Copa Sudamericana", emoji: "🟢", variant: "success", clave: "sudamericana" },
+  { to: "/mundial", label: "Mundial", emoji: "🌍", variant: "outline", clave: "mundial" },
   { to: "/ranking-unificado", label: "Ranking Unificado", emoji: "🏅", variant: "gold", clave: "ranking_unificado" },
   { to: "/ranking-vergonzoso", label: "Ranking de la Vergüenza", emoji: "🙈", variant: "outline", clave: "ranking_vergonzoso" },
 ];
@@ -435,7 +434,7 @@ export default function Home() {
                         key={a.to}
                         variant={a.variant}
                         onClick={() => navigate(a.to)}
-                        className="w-[104px] sm:w-[120px] flex-col px-1 py-1.5 gap-0.5"
+                        className="w-[104px] sm:w-[120px] flex-col px-[4.2px] py-[6.3px] gap-0.5"
                     >
                         <span className="text-xl">{a.emoji}</span>
                         <span className="text-xs sm:text-sm leading-tight">{a.label}</span>
@@ -445,7 +444,7 @@ export default function Home() {
                     <Button
                         variant="outline"
                         onClick={() => navigate("/copa-gino-perez")}
-                        className="w-[104px] sm:w-[120px] flex-col px-1 py-1.5 gap-0.5"
+                        className="w-[104px] sm:w-[120px] flex-col px-[4.2px] py-[6.3px] gap-0.5"
                     >
                         <span className="text-xl">⚽</span>
                         <span className="text-xs sm:text-sm leading-tight">Copa Gino Pérez</span>
@@ -496,7 +495,7 @@ export default function Home() {
                     {/* Top 3 Ranking Mundial - Solo si hay puntos */}
                     {rankingMundial.length > 0 && rankingMundial[0]?.puntos_acumulados > 0 && (
                         <Top3Component
-                            title={`Top 3 Mundial ${TEMPORADA_ACTUAL}`}
+                            title="Top 3 Mundial"
                             ranking={rankingMundial}
                             emoji="🌍"
                         />
