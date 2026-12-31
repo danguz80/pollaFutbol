@@ -54,8 +54,9 @@ async function calcularPuntos(jornadaNumero) {
       sp.goles_local as pronostico_local,
       sp.goles_visita as pronostico_visita,
       p.id as partido_id,
-      p.goles_local as resultado_local,
-      p.goles_visita as resultado_visita,
+      -- mientras se juega cuenta el marcador parcial
+      COALESCE(p.goles_local, p.espn_local) as resultado_local,
+      COALESCE(p.goles_visita, p.espn_visita) as resultado_visita,
       p.nombre_local,
       p.nombre_visita,
       p.bonus,
@@ -63,8 +64,8 @@ async function calcularPuntos(jornadaNumero) {
     FROM sudamericana_pronosticos sp
     INNER JOIN sudamericana_partidos p ON sp.partido_id = p.id
     INNER JOIN sudamericana_jornadas sj ON p.jornada_id = sj.id
-    WHERE p.goles_local IS NOT NULL 
-      AND p.goles_visita IS NOT NULL`;
+    WHERE COALESCE(p.goles_local, p.espn_local) IS NOT NULL 
+      AND COALESCE(p.goles_visita, p.espn_visita) IS NOT NULL`;
   
   const params = [];
   if (jornadaNumero) {

@@ -30,6 +30,7 @@ router.get('/pronosticos', verifyToken, async (req, res) => {
         mp.resultado_visitante as pronostico_visita,
         p.resultado_local,
         p.resultado_visitante,
+        CASE WHEN p.resultado_local IS NULL THEN p.espn_local || ' - ' || p.espn_visita END AS parcial,
         p.bonus,
         mp.puntos,
         mp.creado_en as fecha_pronostico
@@ -88,7 +89,8 @@ router.get('/pronosticos', verifyToken, async (req, res) => {
         fecha: row.partido_fecha,
         resultado: {
           local: row.resultado_local,
-          visita: row.resultado_visitante
+          visita: row.resultado_visitante,
+          parcial: row.parcial
         },
         bonus: row.bonus
       },

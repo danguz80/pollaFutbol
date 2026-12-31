@@ -69,8 +69,10 @@ async function calcularPuntos(jornadaNumero) {
       lp.penales_local as penales_pron_local,
       lp.penales_visita as penales_pron_visita,
       p.id as partido_id,
-      p.goles_local as resultado_local,
-      p.goles_visita as resultado_visita,
+      -- mientras se juega cuenta el marcador parcial
+      COALESCE(p.goles_local, p.espn_local) as resultado_local,
+      COALESCE(p.goles_visita, p.espn_visita) as resultado_visita,
+      p.goles_local IS NOT NULL as terminado,
       p.penales_local as penales_real_local,
       p.penales_visita as penales_real_visita,
       p.nombre_local,
@@ -80,8 +82,8 @@ async function calcularPuntos(jornadaNumero) {
     FROM libertadores_pronosticos lp
     INNER JOIN libertadores_partidos p ON lp.partido_id = p.id
     INNER JOIN libertadores_jornadas lj ON lp.jornada_id = lj.id
-    WHERE p.goles_local IS NOT NULL 
-      AND p.goles_visita IS NOT NULL`;
+    WHERE COALESCE(p.goles_local, p.espn_local) IS NOT NULL 
+      AND COALESCE(p.goles_visita, p.espn_visita) IS NOT NULL`;
   
   const params = [];
   if (jornadaNumero) {
@@ -128,6 +130,7 @@ async function calcularPuntos(jornadaNumero) {
       penales_pron_visita,
       partido_id,
       resultado_local,
+      terminado,
       resultado_visita,
       penales_real_local,
       penales_real_visita,
@@ -241,11 +244,11 @@ async function calcularPuntos(jornadaNumero) {
     }
 
     // CALCULAR PUNTOS POR EQUIPOS QUE AVANZAN
-    // Guardar solo UNA VEZ por cruce para evitar duplicados
+    // Solo con el partido terminado, y UNA VEZ por cruce para evitar duplicados
     // J8: Guardar todos (todos son VUELTA)
     // J9 y J10: Guardar solo en el partido con ID mayor del cruce
     
-    if (jornada_numero >= 8 && jornada_numero <= 10) {
+    if (terminado && jornada_numero >= 8 && jornada_numero <= 10) {
       let equipoQueAvanzaPronostico = null;
       let equipoQueAvanzaReal = null;
       let debeGuardarClasificacion = false;
@@ -683,7 +686,8 @@ async function calcularPuntos(jornadaNumero) {
   if (jornadaNumero === 10 || !jornadaNumero) {
     // Verificar si el partido FINAL tiene resultado
     const partidoFinalResult = await pool.query(`
-      SELECT id, nombre_local, nombre_visita, goles_local, goles_visita, bonus, jornada_id
+      SELECT id, nombre_local, nombre_visita, COALESCE(goles_local, espn_local) AS goles_local,
+             COALESCE(goles_visita, espn_visita) AS goles_visita, bonus, jornada_id
       FROM libertadores_partidos
       WHERE id = 456
     `);

@@ -72,6 +72,7 @@ router.get('/pronosticos', verifyToken, async (req, res) => {
         lp.penales_visita as penales_pronostico_visita,
         p.goles_local as resultado_local,
         p.goles_visita as resultado_visita,
+        CASE WHEN p.goles_local IS NULL THEN p.espn_local || ' - ' || p.espn_visita END AS parcial,
         p.penales_local as penales_real_local,
         p.penales_visita as penales_real_visita,
         p.bonus,
@@ -222,6 +223,8 @@ router.get('/pronosticos', verifyToken, async (req, res) => {
             penales_pronostico_visita: null,
             resultado_local: partidoFinal.goles_local,
             resultado_visita: partidoFinal.goles_visita,
+            parcial: partidoFinal.goles_local === null && partidoFinal.espn_local !== null
+              ? `${partidoFinal.espn_local} - ${partidoFinal.espn_visita}` : null,
             penales_real_local: partidoFinal.penales_local,
             penales_real_visita: partidoFinal.penales_visita,
             bonus: partidoFinal.bonus,
@@ -463,6 +466,7 @@ router.get('/pronosticos', verifyToken, async (req, res) => {
           resultado: {
             local: row.resultado_local,
             visita: row.resultado_visita,
+            parcial: row.parcial,
             penales_local: row.penales_real_local,
             penales_visita: row.penales_real_visita
           }

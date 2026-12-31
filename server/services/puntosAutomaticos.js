@@ -15,8 +15,8 @@ const CALCULAR = {
 // Lo último calculado por jornada, para no repetir el cálculo si no cambió nada
 const calculadas = new Map();
 
-// Jornadas que ya empezaron y tienen algún resultado. La firma cambia cuando cambia
-// un resultado, un bonus o un pronóstico; `reciente` = jugó algún partido en los últimos 3 días.
+// Jornadas que ya empezaron. La firma cambia cuando cambia un marcador (también el
+// parcial), un bonus o un pronóstico; `reciente` = jugó algún partido en los últimos 3 días.
 async function jornadasEmpezadas(c) {
   const ahora = new Date();
   const { rows } = await pool.query(`
@@ -31,19 +31,30 @@ async function jornadasEmpezadas(c) {
     FROM ${c.jornadas} j
     INNER JOIN ${c.partidos} p ON p.jornada_id = j.id
     GROUP BY j.id, j.numero
-    HAVING MIN(p.fecha) <= $1 AND COUNT(p.${c.golesLocal}) > 0
+    HAVING MIN(p.fecha) <= $1
     ORDER BY j.numero
   `, [
     ahora,
     new Date(ahora - 3 * 24 * 60 * 60 * 1000),
-    ['fecha', 'status', 'espn_id', 'espn_estado', 'espn_local', 'espn_visita', 'entretiempo_local', 'entretiempo_visita'],
+    ['fecha', 'status', 'espn_id', 'espn_estado', 'entretiempo_local', 'entretiempo_visita'],
   ]);
   return rows;
+}
+
+// Si un partido se suspende en pleno juego, su marcador parcial deja de contar
+async function quitarPuntosSinMarcador(c) {
+  await pool.query(`
+    UPDATE ${c.pronosticos} x SET puntos = 0
+    FROM ${c.partidos} p
+    WHERE p.id = x.partido_id AND x.puntos > 0
+      AND p.${c.golesLocal} IS NULL AND p.espn_local IS NULL
+  `);
 }
 
 export async function calcularPuntosAutomaticos() {
   for (const [clave, c] of Object.entries(COMPETENCIAS)) {
     try {
+      await quitarPuntosSinMarcador(c);
       const jornadas = await jornadasEmpezadas(c);
       const id = (j) => `${clave}-${j.numero}`;
       const primera = jornadas.find(j => j.reciente && calculadas.get(id(j)) !== j.firma);

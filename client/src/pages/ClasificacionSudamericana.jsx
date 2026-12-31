@@ -4,7 +4,7 @@ import axios from 'axios';
 import FireworksEffect from '../components/FireworksEffect';
 import NavegacionSudamericana from '../components/NavegacionSudamericana';
 import { getLogoEquipo } from '../utils/sudamericanaLogos';
-
+import ResultadoPendiente from '../components/ResultadoPendiente';
 const API_URL = import.meta.env.VITE_API_URL;
 
 export default function ClasificacionSudamericana() {
@@ -1500,7 +1500,7 @@ export default function ClasificacionSudamericana() {
                                 {pronostico.partido?.resultado?.local !== null && pronostico.partido?.resultado?.visita !== null ? (
                                   <>{pronostico.partido.resultado.local} - {pronostico.partido.resultado.visita}</>
                                 ) : (
-                                  <span className="text-muted">Pendiente</span>
+                                  <ResultadoPendiente parcial={pronostico.partido?.resultado?.parcial} />
                                 )}
                               </td>
                               <td className="text-center fw-bold">
@@ -1880,7 +1880,7 @@ export default function ClasificacionSudamericana() {
                                   {pronostico.partido.resultado.local} - {pronostico.partido.resultado.visita}
                                 </>
                               ) : (
-                                <span className="text-muted">Pendiente</span>
+                                <ResultadoPendiente parcial={pronostico.partido?.resultado?.parcial} />
                               )}
                             </td>
                             <td className="text-center fw-bold">

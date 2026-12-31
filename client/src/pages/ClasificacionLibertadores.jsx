@@ -4,7 +4,7 @@ import axios from 'axios';
 import FireworksEffect from '../components/FireworksEffect';
 import NavegacionLibertadores from '../components/NavegacionLibertadores';
 import { getLogoEquipo } from '../utils/libertadoresLogos';
-
+import ResultadoPendiente from '../components/ResultadoPendiente';
 const API_URL = import.meta.env.VITE_API_URL;
 
 export default function ClasificacionLibertadores() {
@@ -1540,7 +1540,7 @@ export default function ClasificacionLibertadores() {
                               {pronostico.jornada.cerrada && pronostico.partido.resultado.local !== null && pronostico.partido.resultado.visita !== null ? (
                                 <>{pronostico.partido.resultado.local} - {pronostico.partido.resultado.visita}</>
                               ) : (
-                                <span className="text-muted">Pendiente</span>
+                                <ResultadoPendiente parcial={pronostico.partido?.resultado?.parcial} />
                               )}
                             </td>
                             <td className="text-center fw-bold">
@@ -2193,7 +2193,7 @@ export default function ClasificacionLibertadores() {
                                     )}
                                   </>
                                 ) : (
-                                  <span className="text-muted">Pendiente</span>
+                                  <ResultadoPendiente parcial={pronostico.partido?.resultado?.parcial} />
                                 )}
                               </td>
                               <td className="text-center fw-bold">

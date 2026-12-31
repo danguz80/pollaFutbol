@@ -66,8 +66,9 @@ async function calcularPuntos(jornadaNumero) {
       mp.resultado_visitante as pronostico_visita,
       mp.quien_avanza as pronostico_quien_avanza,
       p.id as partido_id,
-      p.resultado_local,
-      p.resultado_visitante,
+      -- mientras se juega cuenta el marcador parcial
+      COALESCE(p.resultado_local, p.espn_local) as resultado_local,
+      COALESCE(p.resultado_visitante, p.espn_visita) as resultado_visitante,
       p.quien_avanzo,
       p.equipo_local,
       p.equipo_visitante,
@@ -77,8 +78,8 @@ async function calcularPuntos(jornadaNumero) {
     FROM mundial_pronosticos mp
     INNER JOIN mundial_partidos p ON mp.partido_id = p.id
     INNER JOIN mundial_jornadas mj ON mp.jornada_id = mj.id
-    WHERE p.resultado_local IS NOT NULL 
-      AND p.resultado_visitante IS NOT NULL`;
+    WHERE COALESCE(p.resultado_local, p.espn_local) IS NOT NULL 
+      AND COALESCE(p.resultado_visitante, p.espn_visita) IS NOT NULL`;
 
   const params = [];
   if (jornadaNumero) {

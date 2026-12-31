@@ -75,7 +75,9 @@ router.post("/calcular/:jornada", async (req, res) => {
 export async function calcularPuntosNacional(jornada) {
   const pronosticos = await pool.query(
     `SELECT p.id, p.usuario_id, p.partido_id, p.goles_local, p.goles_visita,
-            pa.goles_local AS real_local, pa.goles_visita AS real_visita,
+            -- mientras se juega cuenta el marcador parcial
+            COALESCE(pa.goles_local, pa.espn_local) AS real_local,
+            COALESCE(pa.goles_visita, pa.espn_visita) AS real_visita,
             COALESCE(pa.bonus, 1) AS bonus
      FROM pronosticos p
      JOIN partidos pa ON p.partido_id = pa.id
@@ -140,6 +142,7 @@ router.get("/mis", verifyToken, async (req, res) => {
         p.signo,
         pa.goles_local AS real_local,
         pa.goles_visita AS real_visita,
+        CASE WHEN pa.goles_local IS NULL THEN pa.espn_local || ' - ' || pa.espn_visita END AS parcial,
         pa.bonus,
         p.puntos
       FROM pronosticos p
@@ -205,6 +208,7 @@ router.get("/jornada/:jornada", async (req, res) => {
         p.signo,
         pa.goles_local AS real_local,
         pa.goles_visita AS real_visita,
+        CASE WHEN pa.goles_local IS NULL THEN pa.espn_local || ' - ' || pa.espn_visita END AS parcial,
         pa.bonus,
         p.puntos
       FROM pronosticos p
