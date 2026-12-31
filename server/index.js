@@ -17,6 +17,9 @@ import prediccionFinalAdminRouter from "./routes/prediccionFinalAdmin.js";
 import whatsappRoutes from "./routes/whatsapp.js";
 import { getWhatsAppService } from "./services/whatsappService.js";
 import { cierreAutomaticoJornadas } from "./routes/jornadas.js";
+import espnRoutes from "./routes/espn.js";
+import { prepararColumnasEspn, revisarPartidosEnJuego, sincronizarTodo } from "./services/espnSync.js";
+import { calcularPuntosAutomaticos } from "./services/puntosAutomaticos.js";
 import { cerrarPronosticosSiCorresponde } from "./utils/copaGinoPerezScoring.js";
 import libertadoresRoutes from "./routes/libertadores.js";
 import libertadoresPronosticosRoutes from "./routes/libertadoresPronosticos.js";
@@ -343,6 +346,7 @@ app.use('/api/mundial-calcular', calcularPuntosMundialRoutes);
 app.use('/api/tesoreria', tesoreriaRoutes);
 app.use('/api/resumen-anio', resumenAnioRoutes);
 app.use('/api/home-config', homeConfigRoutes);
+app.use('/api/espn', espnRoutes);
 
 app.get("/", (req, res) => {
   res.send("API de Campeonato Itaú funcionando ✅");
@@ -617,6 +621,20 @@ setInterval(cierreAutomaticoJornadas, 60000);
 setInterval(() => {
   cerrarPronosticosSiCorresponde().catch(err => console.error('❌ Error en cierre automático de Copa Gino Pérez:', err.message));
 }, 60000);
+
+// Resultados automáticos desde ESPN: cada 2 minutos los partidos en juego y cada
+// 6 horas una revisión amplia (horarios, partidos nuevos y resultados pendientes)
+prepararColumnasEspn()
+  .then(() => {
+    sincronizarTodo();
+    setInterval(sincronizarTodo, 6 * 60 * 60 * 1000);
+    setInterval(() => {
+      revisarPartidosEnJuego().catch(err => console.error('❌ Error revisando partidos en juego:', err.message));
+    }, 2 * 60 * 1000);
+    // Puntos: cada 5 minutos en las jornadas que ya empezaron
+    setInterval(calcularPuntosAutomaticos, 5 * 60 * 1000);
+  })
+  .catch(err => console.error('❌ Error preparando resultados automáticos:', err.message));
 
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {

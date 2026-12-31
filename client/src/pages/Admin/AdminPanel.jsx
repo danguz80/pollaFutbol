@@ -164,18 +164,20 @@ export default function AdminPanel() {
     }
   };
 
-  // PATCH para actualizar desde API
+  // Trae ahora los resultados automáticos (normalmente se cargan solos)
   const actualizarDesdeAPI = async () => {
     if (!jornadaSeleccionada) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/api/jornadas/${jornadaSeleccionada}/resultados`, {
-        method: "PATCH"
+      const res = await fetch(`${API_BASE_URL}/api/espn/torneo_nacional/sincronizar`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
       });
       const data = await res.json();
-      alert(`✅ ${data.mensaje}: ${data.actualizados ?? ""} partidos actualizados.`);
+      if (!res.ok) throw new Error(data.error);
+      alert(`✅ Resultados nuevos: ${data.resultados}`);
       fetchPartidos(jornadaSeleccionada);
     } catch (error) {
-      alert("❌ Error al actualizar desde la API");
+      alert(`❌ ${error.message || "Error al actualizar los resultados"}`);
       console.error(error);
     }
   };
@@ -192,31 +194,6 @@ export default function AdminPanel() {
       alert(data.mensaje || `✅ Puntajes recalculados: ${data.actualizados ?? ""} pronósticos actualizados`);
     } catch (error) {
       alert("❌ Error al recalcular puntajes");
-      console.error(error);
-    }
-  };
-
-  // PATCH para actualizar resultados + puntajes
-  const actualizarResultadosYPuntajes = async () => {
-    if (!jornadaSeleccionada) return;
-    try {
-      const res1 = await fetch(`${API_BASE_URL}/api/jornadas/${jornadaSeleccionada}/resultados`, {
-        method: "PATCH"
-      });
-      const data1 = await res1.json();
-
-      const res2 = await fetch(`${API_BASE_URL}/api/pronosticos/calcular/${jornadaSeleccionada}`, {
-        method: "POST"
-      });
-      const data2 = await res2.json();
-
-      alert(
-        `✅ Resultados actualizados: ${data1.actualizados ?? ""}\n` +
-        `✅ Puntajes recalculados: ${data2.actualizados ?? ""} pronósticos actualizados`
-      );
-      fetchPartidos(jornadaSeleccionada);
-    } catch (error) {
-      alert("❌ Error al actualizar resultados y puntajes");
       console.error(error);
     }
   };
@@ -534,7 +511,7 @@ export default function AdminPanel() {
 
           <div className="d-flex justify-content-between mt-3 gap-2 flex-wrap">
             <button className="btn btn-warning" onClick={actualizarDesdeAPI}>
-              🔄 Actualizar Resultados desde API
+              🔄 Actualizar resultados ahora
             </button>
             <button className="btn btn-primary" onClick={calcularPuntajes}>
               🧮 Calcular Puntaje Jornada

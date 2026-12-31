@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import { getMundialLogoPorNombre } from '../utils/mundialLogos';
 import { TEMPORADA_ACTUAL } from '../utils/temporada';
+import ResultadosEnVivo from '../components/ResultadosEnVivo';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -373,6 +374,7 @@ export default function JornadaMundial() {
           👑 Ganadores
         </button>
       </div>
+      <ResultadosEnVivo competencia="mundial" jornada={numero} />
 
       {/* Estado de la Jornada */}
       <div className="card mb-4">

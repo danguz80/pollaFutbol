@@ -5,6 +5,7 @@ import NavegacionSudamericana from '../components/NavegacionSudamericana';
 import TablasPosicionesSudamericana from '../components/TablasPosicionesSudamericana';
 import { LogoEquipo } from '../utils/sudamericanaLogos.jsx';
 import { TEMPORADA_ACTUAL } from '../utils/temporada';
+import ResultadosEnVivo from '../components/ResultadosEnVivo';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -472,6 +473,7 @@ export default function JornadaSudamericana() {
         
       {/* Botonera de navegación */}
       <NavegacionSudamericana />
+      <ResultadosEnVivo competencia="sudamericana" jornada={numero} />
         
       <div className="text-center">
         {!jornada.activa && !jornada.cerrada && (

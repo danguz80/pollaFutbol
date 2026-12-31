@@ -5,7 +5,7 @@ import AccesosDirectos from "../components/AccesosDirectos";
 import CuentaRegresivaGlobal from "../components/CuentaRegresivaGlobal";
 import { jwtDecode } from "jwt-decode";
 import Button from "../components/ui/Button";
-
+import ResultadoPendiente from '../components/ResultadoPendiente';
 // Accede a la variable de entorno
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -530,7 +530,7 @@ export default function Clasificacion() {
             <td>
               {(p.real_local !== null && p.real_visita !== null && p.real_local !== undefined && p.real_visita !== undefined)
                 ? `${p.real_local} - ${p.real_visita}`
-                : "Pendiente"}
+                : <ResultadoPendiente parcial={p.parcial} />}
             </td>
             <td>
               {(p.goles_local !== null && p.goles_visita !== null && p.goles_local !== undefined && p.goles_visita !== undefined)

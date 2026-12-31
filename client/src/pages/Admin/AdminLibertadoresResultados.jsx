@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import NavegacionLibertadores from "../../components/NavegacionLibertadores";
 import { LogoEquipo } from "../../utils/libertadoresLogos.jsx";
+import PanelEspn from "../../components/PanelEspn";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -595,6 +596,8 @@ export default function AdminLibertadoresResultados() {
           </button>
         </div>
       </div>
+
+      <PanelEspn competencia="libertadores" onActualizado={() => jornadaSeleccionada && fetchPartidos(jornadaSeleccionada)} />
 
       {/* Selector de Jornada */}
       <div className="card mb-4">

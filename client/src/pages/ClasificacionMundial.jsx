@@ -5,7 +5,7 @@ import { getMundialLogoPorNombre } from '../utils/mundialLogos';
 import NavegacionMundial from '../components/NavegacionMundial';
 import FireworksEffect from '../components/FireworksEffect';
 import { TEMPORADA_ACTUAL } from '../utils/temporada';
-
+import ResultadoPendiente from '../components/ResultadoPendiente';
 const API_URL = import.meta.env.VITE_API_URL;
 
 function useAuth() {
@@ -900,7 +900,7 @@ export default function ClasificacionMundial() {
                             if (pronostico.partido.resultado.local !== null && pronostico.partido.resultado.visita !== null) {
                               return <span className="fw-bold">{pronostico.partido.resultado.local} - {pronostico.partido.resultado.visita}</span>;
                             }
-                            return <span className="text-muted">Pendiente</span>;
+                            return <ResultadoPendiente parcial={pronostico.partido.resultado.parcial} />;
                           })()}
                         </td>
                         

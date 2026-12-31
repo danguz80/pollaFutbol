@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import AccesosDirectos from "../components/AccesosDirectos";
 import CuentaRegresivaGlobal from "../components/CuentaRegresivaGlobal";
-
+import ResultadoPendiente from '../components/ResultadoPendiente';
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
 export default function MisPronosticos() {
@@ -140,7 +140,7 @@ export default function MisPronosticos() {
                                                 <td>
                                                     {(p.real_local !== null && p.real_visita !== null && p.real_local !== undefined && p.real_visita !== undefined)
                                                         ? `${p.real_local} - ${p.real_visita}`
-                                                        : "Pendiente"}
+                                                        : <ResultadoPendiente parcial={p.parcial} />}
                                                 </td>
                                                 <td>
                                                     {p.bonus !== undefined && p.bonus !== null ? `x${p.bonus}` : "x1"}

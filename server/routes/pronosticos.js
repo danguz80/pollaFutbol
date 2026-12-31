@@ -58,76 +58,74 @@ router.post("/", verifyToken, async (req, res) => {
   }
 });
 
-// CALCULAR PUNTAJES con BONUS y generar PDF con resultados
+// CALCULAR PUNTAJES con BONUS
 router.post("/calcular/:jornada", async (req, res) => {
-  const { jornada } = req.params;
-
   try {
-    const pronosticos = await pool.query(
-      `SELECT p.id, p.usuario_id, p.partido_id, p.goles_local, p.goles_visita,
-              pa.goles_local AS real_local, pa.goles_visita AS real_visita,
-              COALESCE(pa.bonus, 1) AS bonus
-       FROM pronosticos p
-       JOIN partidos pa ON p.partido_id = pa.id
-       JOIN jornadas j ON pa.jornada_id = j.id
-       WHERE j.numero = $1`,
-      [jornada]
-    );
-
-    if (pronosticos.rowCount === 0) {
+    const resultado = await calcularPuntosNacional(req.params.jornada);
+    if (resultado.pronosticos === 0) {
       return res.status(404).json({ error: "No hay pronósticos para esta jornada" });
     }
-
-    let actualizados = 0;
-
-    for (const p of pronosticos.rows) {
-      let goles_local = p.real_local;
-      let goles_visita = p.real_visita;
-      const bonus = parseInt(p.bonus) || 1;
-
-      // Si faltan resultados, saltar este partido (no actualizar desde API)
-      if (goles_local === null || goles_visita === null) {
-        console.warn(`Partido ${p.partido_id} no tiene resultados, saltando cálculo de puntaje`);
-        continue;
-      }
-
-      // Calcular puntaje base
-      let puntosBase = 0;
-      const pred_dif = p.goles_local - p.goles_visita;
-      const real_dif = goles_local - goles_visita;
-      const pred_signo = Math.sign(pred_dif);
-      const real_signo = Math.sign(real_dif);
-
-      if (p.goles_local === goles_local && p.goles_visita === goles_visita) {
-        puntosBase = 5;
-      } else if (pred_dif === real_dif) {
-        puntosBase = 3;
-      } else if (pred_signo === real_signo) {
-        puntosBase = 1;
-      }
-
-      // Multiplicar por bonus
-      const puntos = puntosBase * bonus;
-
-      await pool.query(
-        `UPDATE pronosticos SET puntos = $1 WHERE id = $2`,
-        [puntos, p.id]
-      );
-
-      actualizados++;
-    }
-
-    res.json({
-      mensaje: '✅ Puntajes calculados correctamente (con bonus)',
-      pronosticos: pronosticos.rowCount,
-      actualizados
-    });
-
+    res.json({ mensaje: '✅ Puntajes calculados correctamente (con bonus)', ...resultado });
   } catch (error) {
     console.error("Error al calcular puntajes:", error);
     res.status(500).json({ error: "Error interno al calcular los puntajes" });
   }
 });
+
+export async function calcularPuntosNacional(jornada) {
+  const pronosticos = await pool.query(
+    `SELECT p.id, p.usuario_id, p.partido_id, p.goles_local, p.goles_visita,
+            -- mientras se juega cuenta el marcador parcial
+            COALESCE(pa.goles_local, pa.espn_local) AS real_local,
+            COALESCE(pa.goles_visita, pa.espn_visita) AS real_visita,
+            COALESCE(pa.bonus, 1) AS bonus
+     FROM pronosticos p
+     JOIN partidos pa ON p.partido_id = pa.id
+     JOIN jornadas j ON pa.jornada_id = j.id
+     WHERE j.numero = $1`,
+    [jornada]
+  );
+
+  let actualizados = 0;
+
+  for (const p of pronosticos.rows) {
+    let goles_local = p.real_local;
+    let goles_visita = p.real_visita;
+    const bonus = parseInt(p.bonus) || 1;
+
+    // Si faltan resultados, saltar este partido (no actualizar desde API)
+    if (goles_local === null || goles_visita === null) {
+      continue;
+    }
+
+    // Calcular puntaje base
+    let puntosBase = 0;
+    const pred_dif = p.goles_local - p.goles_visita;
+    const real_dif = goles_local - goles_visita;
+    const pred_signo = Math.sign(pred_dif);
+    const real_signo = Math.sign(real_dif);
+
+    if (p.goles_local === goles_local && p.goles_visita === goles_visita) {
+      puntosBase = 5;
+    } else if (pred_dif === real_dif) {
+      puntosBase = 3;
+    } else if (pred_signo === real_signo) {
+      puntosBase = 1;
+    }
+
+    // Multiplicar por bonus
+    const puntos = puntosBase * bonus;
+
+    await pool.query(
+      `UPDATE pronosticos SET puntos = $1 WHERE id = $2`,
+      [puntos, p.id]
+    );
+
+    actualizados++;
+  }
+
+  return { pronosticos: pronosticos.rowCount, actualizados };
+}
 
 // GET /api/pronosticos/mis (tus pronósticos)
 router.get("/mis", verifyToken, async (req, res) => {
@@ -144,6 +142,7 @@ router.get("/mis", verifyToken, async (req, res) => {
         p.signo,
         pa.goles_local AS real_local,
         pa.goles_visita AS real_visita,
+        CASE WHEN pa.goles_local IS NULL THEN pa.espn_local || ' - ' || pa.espn_visita END AS parcial,
         pa.bonus,
         p.puntos
       FROM pronosticos p
@@ -209,6 +208,7 @@ router.get("/jornada/:jornada", async (req, res) => {
         p.signo,
         pa.goles_local AS real_local,
         pa.goles_visita AS real_visita,
+        CASE WHEN pa.goles_local IS NULL THEN pa.espn_local || ' - ' || pa.espn_visita END AS parcial,
         pa.bonus,
         p.puntos
       FROM pronosticos p

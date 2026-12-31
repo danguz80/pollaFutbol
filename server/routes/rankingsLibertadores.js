@@ -131,7 +131,11 @@ router.get('/acumulado/:numero', verifyToken, async (req, res) => {
             END as puntos
           FROM libertadores_pronosticos_final_virtual lpfv
           INNER JOIN libertadores_jornadas lj ON lpfv.jornada_id = lj.id
-          INNER JOIN libertadores_partidos lp ON lp.id = 456
+          INNER JOIN (
+            SELECT nombre_local, nombre_visita, bonus,
+                   COALESCE(goles_local, espn_local) AS goles_local, COALESCE(goles_visita, espn_visita) AS goles_visita
+            FROM libertadores_partidos WHERE id = 456
+          ) lp ON true
           WHERE lj.numero = 10 
             AND lpfv.equipo_local = lp.nombre_local 
             AND lpfv.equipo_visita = lp.nombre_visita
