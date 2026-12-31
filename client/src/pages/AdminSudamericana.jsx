@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import PanelEspn from '../components/PanelEspn';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -489,6 +490,8 @@ export default function AdminSudamericana() {
           <button type="button" className="btn-close" onClick={() => setMessage({ type: '', text: '' })}></button>
         </div>
       )}
+
+      <PanelEspn competencia="sudamericana" importar />
 
       {/* ==================== SECCIÓN 1: FASE DE GRUPOS ==================== */}
       <div className="card mb-4">

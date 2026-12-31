@@ -4,6 +4,7 @@ import axios from "axios";
 import NavegacionLibertadores from '../components/NavegacionLibertadores';
 import { LogoEquipo } from '../utils/libertadoresLogos.jsx';
 import { TEMPORADA_ACTUAL } from '../utils/temporada';
+import ResultadosEnVivo from '../components/ResultadosEnVivo';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -606,6 +607,7 @@ export default function JornadaLibertadores() {
         
       {/* Botonera de navegación */}
       <NavegacionLibertadores />
+      <ResultadosEnVivo competencia="libertadores" jornada={numero} />
         
       <div className="text-center">
         {!jornada.activa && !jornada.cerrada && (

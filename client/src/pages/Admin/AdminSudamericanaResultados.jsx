@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import NavegacionSudamericana from "../../components/NavegacionSudamericana";
 import { LogoEquipo } from "../../utils/sudamericanaLogos.jsx";
+import PanelEspn from "../../components/PanelEspn";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -684,6 +685,8 @@ export default function AdminSudamericanaResultados() {
           </button>
         </div>
       </div>
+
+      <PanelEspn competencia="sudamericana" onActualizado={() => jornadaSeleccionada && fetchPartidos(jornadaSeleccionada)} />
 
       {/* Selector de Jornada */}
       <div className="card mb-4">

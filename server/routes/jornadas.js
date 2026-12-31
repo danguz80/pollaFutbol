@@ -216,55 +216,6 @@ router.get("/:numero/partidos", async (req, res) => {
   }
 });
 
-// PATCH /api/jornadas/:numero/resultados → obtiene resultados reales y los guarda
-router.patch("/:numero/resultados", async (req, res) => {
-  const { numero } = req.params;
-  try {
-    // 1. Obtener partidos de esa jornada desde tu base de datos
-    const partidos = await pool.query(
-      `SELECT p.id
-       FROM partidos p
-       JOIN jornadas j ON p.jornada_id = j.id
-       WHERE j.numero = $1`,
-      [numero]
-    );
-    if (partidos.rowCount === 0) {
-      return res.status(404).json({ error: "No hay partidos para esta jornada" });
-    }
-
-    let actualizados = 0;
-    // 2. Por cada partido, consultar la API y actualizar
-    for (const p of partidos.rows) {
-      const fixtureId = p.id;
-      const response = await fetch(`https://api-football-v1.p.rapidapi.com/v3/fixtures?id=${fixtureId}`, {
-        headers: {
-          "X-RapidAPI-Key": process.env.RAPIDAPI_KEY,
-          "X-RapidAPI-Host": "api-football-v1.p.rapidapi.com"
-        }
-      });
-      const data = await response.json();
-      const fixture = data.response[0];
-      if (!fixture || fixture.goals.home === null || fixture.goals.away === null) continue;
-      // 3. Actualizar en base de datos
-      await pool.query(
-        `UPDATE partidos
-         SET goles_local = $1, goles_visita = $2, status = $3
-         WHERE id = $4`,
-        [fixture.goals.home, fixture.goals.away, fixture.fixture.status.short, fixtureId]
-      );
-      actualizados++;
-    }
-    res.json({
-      mensaje: "Resultados actualizados desde API",
-      actualizados,
-      total: partidos.rowCount
-    });
-  } catch (err) {
-    console.error("Error al actualizar resultados:", err);
-    res.status(500).json({ error: "No se pudieron actualizar los resultados" });
-  }
-});
-
 // PATCH /api/jornadas/:numero/partidos
 router.patch("/:numero/partidos", async (req, res) => {
   const { numero } = req.params;

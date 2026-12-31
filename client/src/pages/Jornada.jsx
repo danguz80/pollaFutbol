@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import JornadaSelector from "../components/JornadaSelector";
 import AccesosDirectos from "../components/AccesosDirectos";
 import CuentaRegresivaGlobal from "../components/CuentaRegresivaGlobal";
+import ResultadosEnVivo from "../components/ResultadosEnVivo";
 
 // Accede a la variable de entorno
 const API_BASE_URL = import.meta.env.VITE_API_URL;
@@ -525,6 +526,7 @@ export default function Jornada() {
       {jornadaSeleccionada && (
         <>
           <h5 className="mt-4 mb-3">Jornada {jornadaSeleccionada}</h5>
+          <ResultadosEnVivo competencia="torneo_nacional" jornada={jornadaSeleccionada} />
 
           {cerrada && (
             <div className="alert alert-danger mb-3">

@@ -2,6 +2,7 @@ import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { getMundialLogoPorNombre } from '../../utils/mundialLogos';
 import { TEMPORADA_ACTUAL } from '../../utils/temporada';
+import PanelEspn from "../../components/PanelEspn";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -706,6 +707,8 @@ export default function AdminMundialResultados() {
           </button>
         </div>
       </div>
+
+      <PanelEspn competencia="mundial" onActualizado={() => jornadaSeleccionada && fetchPartidos(jornadaSeleccionada)} />
 
       {/* Selector de Jornada */}
       <div className="card mb-4">

@@ -2,6 +2,7 @@ import express from 'express';
 import { pool } from '../db/pool.js';
 import { verifyToken } from '../middleware/verifyToken.js';
 import { authorizeRoles } from '../middleware/authorizeRoles.js';
+import { actualizarFinalistasCopa } from '../utils/actualizarFinalistasCopa.js';
 
 const router = express.Router();
 
@@ -635,110 +636,9 @@ router.patch('/jornadas/:numero/resultados', verifyToken, authorizeRoles('admin'
       ]);
     }
 
-    // LÓGICA ESPECIAL PARA JORNADA 10: Actualizar equipos de la FINAL
+    // En la J10, al completarse las semifinales se actualizan los equipos de la FINAL
     if (jornadaNumero === 10) {
-      const jornadaResult = await pool.query(
-        'SELECT id FROM sudamericana_jornadas WHERE numero = 10'
-      );
-      
-      if (jornadaResult.rows.length > 0) {
-        const jornada10Id = jornadaResult.rows[0].id;
-        
-        // Obtener todos los partidos de J10 ACTUALIZADOS con tipo
-        const partidosJ10 = await pool.query(`
-          SELECT 
-            p.*,
-            CASE 
-              WHEN NOT EXISTS (
-                SELECT 1 FROM sudamericana_partidos p2
-                WHERE p2.jornada_id = p.jornada_id
-                AND p2.nombre_local = p.nombre_visita
-                AND p2.nombre_visita = p.nombre_local
-              ) THEN 'FINAL'
-              WHEN EXISTS (
-                SELECT 1 FROM sudamericana_partidos p2
-                WHERE p2.jornada_id = p.jornada_id
-                AND p2.nombre_local = p.nombre_visita
-                AND p2.nombre_visita = p.nombre_local
-                AND p2.id > p.id
-              ) THEN 'IDA'
-              ELSE 'VUELTA'
-            END as tipo_partido
-          FROM sudamericana_partidos p
-          WHERE p.jornada_id = $1
-          ORDER BY p.id
-        `, [jornada10Id]);
-
-        console.log('Partidos J10:', partidosJ10.rows.map(p => ({ id: p.id, tipo: p.tipo_partido, local: p.nombre_local, visita: p.nombre_visita, goles: `${p.goles_local}-${p.goles_visita}`, penales: `${p.penales_local}-${p.penales_visita}` })));
-
-        // Identificar semifinales (2 cruces = 4 partidos)
-        const semis = [];
-        const partidosVueltaSemis = partidosJ10.rows.filter(p => p.tipo_partido === 'VUELTA');
-        
-        console.log('Partidos VUELTA de semis:', partidosVueltaSemis.length);
-        
-        for (const vuelta of partidosVueltaSemis) {
-          const ida = partidosJ10.rows.find(p => 
-            p.tipo_partido === 'IDA' &&
-            p.nombre_local === vuelta.nombre_visita &&
-            p.nombre_visita === vuelta.nombre_local
-          );
-          
-          console.log(`Procesando cruce: ${vuelta.nombre_local} vs ${vuelta.nombre_visita}`);
-          console.log('Partido IDA encontrado:', ida ? `${ida.nombre_local} ${ida.goles_local}-${ida.goles_visita} ${ida.nombre_visita}` : 'NO ENCONTRADO');
-          console.log('Partido VUELTA:', `${vuelta.nombre_local} ${vuelta.goles_local}-${vuelta.goles_visita} ${vuelta.nombre_visita}`);
-          
-          if (ida && vuelta.goles_local !== null && vuelta.goles_visita !== null && ida.goles_local !== null && ida.goles_visita !== null) {
-            // Calcular ganador
-            const golesLocalGlobal = Number(ida.goles_visita) + Number(vuelta.goles_local);
-            const golesVisitaGlobal = Number(ida.goles_local) + Number(vuelta.goles_visita);
-            
-            console.log(`Marcador global: ${vuelta.nombre_local} ${golesLocalGlobal} - ${golesVisitaGlobal} ${vuelta.nombre_visita}`);
-            
-            let ganador;
-            if (golesLocalGlobal > golesVisitaGlobal) {
-              ganador = vuelta.nombre_local;
-            } else if (golesLocalGlobal < golesVisitaGlobal) {
-              ganador = vuelta.nombre_visita;
-            } else {
-              // Empate, revisar penales
-              console.log('Empate global, revisando penales:', vuelta.penales_local, vuelta.penales_visita);
-              if (vuelta.penales_local !== null && vuelta.penales_visita !== null) {
-                ganador = Number(vuelta.penales_local) > Number(vuelta.penales_visita) ? vuelta.nombre_local : vuelta.nombre_visita;
-              }
-            }
-            
-            console.log('Ganador:', ganador);
-            
-            if (ganador) {
-              semis.push(ganador);
-            }
-          }
-        }
-
-        console.log('Ganadores de semifinales:', semis);
-
-        // Si tenemos los 2 ganadores de semis, actualizar la FINAL
-        if (semis.length === 2) {
-          const partidoFinal = partidosJ10.rows.find(p => p.tipo_partido === 'FINAL');
-          console.log('Partido FINAL encontrado:', partidoFinal ? partidoFinal.id : 'NO ENCONTRADO');
-          
-          if (partidoFinal) {
-            console.log(`Actualizando FINAL: ${semis[0]} vs ${semis[1]}`);
-            
-            const updateResult = await pool.query(`
-              UPDATE sudamericana_partidos
-              SET nombre_local = $1, nombre_visita = $2
-              WHERE id = $3
-              RETURNING *
-            `, [semis[0], semis[1], partidoFinal.id]);
-            
-            console.log('FINAL actualizada:', updateResult.rows[0]);
-          }
-        } else {
-          console.log('No se pudieron determinar los 2 ganadores de semifinales');
-        }
-      }
+      await actualizarFinalistasCopa('sudamericana');
     }
 
     // Crear notificación si se ingresaron resultados
