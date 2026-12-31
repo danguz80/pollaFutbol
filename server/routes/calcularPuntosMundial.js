@@ -2,6 +2,7 @@ import express from 'express';
 import { pool } from '../db/pool.js';
 import { verifyToken } from '../middleware/verifyToken.js';
 import { authorizeRoles } from '../middleware/authorizeRoles.js';
+import { unoALaVez } from '../utils/unoALaVez.js';
 import { calcularTablaOficial, calcularTablaUsuario, calcularMejoresTercerosUsuario } from '../utils/calcularClasificadosMundial.js';
 
 const router = express.Router();
@@ -37,163 +38,170 @@ function getGanadorPerdedor(local, visita, quienAvanza, equipoLocal, equipoVisit
 // POST /api/mundial-calcular/puntos - Calcular y asignar puntos a todos los pronósticos (o de una jornada específica)
 router.post('/puntos', verifyToken, authorizeRoles('admin'), async (req, res) => {
   try {
-    const { jornadaNumero } = req.body; // Jornada opcional
-    console.log(`🎯 INICIO calcular puntos Mundial - Jornada: ${jornadaNumero || 'TODAS'}`);
-    
-    // Obtener reglas de puntuación
-    const reglasResult = await pool.query('SELECT * FROM mundial_puntuacion ORDER BY puntos DESC');
-    const reglas = reglasResult.rows;
-
-    // Construir consulta con filtro opcional de jornada
-    let query = `
-      SELECT 
-        mp.id,
-        mp.usuario_id,
-        mp.resultado_local as pronostico_local,
-        mp.resultado_visitante as pronostico_visita,
-        mp.quien_avanza as pronostico_quien_avanza,
-        p.id as partido_id,
-        p.resultado_local,
-        p.resultado_visitante,
-        p.quien_avanzo,
-        p.equipo_local,
-        p.equipo_visitante,
-        p.bonus,
-        p.subtipo,
-        mj.numero as jornada_numero
-      FROM mundial_pronosticos mp
-      INNER JOIN mundial_partidos p ON mp.partido_id = p.id
-      INNER JOIN mundial_jornadas mj ON mp.jornada_id = mj.id
-      WHERE p.resultado_local IS NOT NULL 
-        AND p.resultado_visitante IS NOT NULL`;
-
-    const params = [];
-    if (jornadaNumero) {
-      query += ` AND mj.numero = $1`;
-      params.push(jornadaNumero);
-    }
-
-    const pronosticosResult = await pool.query(query, params);
-
-    // Pre-cargar brackets virtuales de J7 si hay partidos de final/tercero
-    const bracketMap = {}; // usuario_id → {1:equipo, 2:equipo, 3:equipo, 4:equipo}
-    const tieneJ7FinalOTercero = pronosticosResult.rows.some(p => p.subtipo === 'final' || p.subtipo === 'tercero_lugar');
-    if (tieneJ7FinalOTercero) {
-      const brackets = await pool.query(`SELECT usuario_id, equipo, posicion FROM mundial_pronosticos_final_virtual`);
-      brackets.rows.forEach(b => {
-        if (!bracketMap[b.usuario_id]) bracketMap[b.usuario_id] = {};
-        bracketMap[b.usuario_id][b.posicion] = b.equipo;
-      });
-    }
-
-    let pronosticosActualizados = 0;
-    let puntosAsignados = 0;
-
-    // Calcular puntos para cada pronóstico
-    for (const pronostico of pronosticosResult.rows) {
-      const {
-        id,
-        usuario_id,
-        pronostico_local,
-        pronostico_visita,
-        pronostico_quien_avanza,
-        resultado_local,
-        resultado_visitante,
-        quien_avanzo,
-        bonus,
-        subtipo,
-        jornada_numero,
-        equipo_local,
-        equipo_visitante
-      } = pronostico;
-
-      // Bonus del partido (x1, x2, x3, etc.)
-      const bonusMultiplicador = bonus || 1;
-
-      // Determinar la fase según el número de jornada
-      const fase = getFaseDeJornada(jornada_numero, subtipo);
-      
-      // Obtener reglas de puntuación para esta fase
-      const puntosSigno = reglas.find(r => r.fase === fase && r.concepto.includes('Signo 1X2'))?.puntos || 1;
-      const puntosDiferencia = reglas.find(r => r.fase === fase && r.concepto.includes('Diferencia de goles'))?.puntos || 3;
-      const puntosExacto = reglas.find(r => r.fase === fase && r.concepto.includes('Resultado exacto'))?.puntos || 5;
-
-      let puntosGanados = 0;
-      
-      // 1. Verificar resultado exacto (mayor puntuación)
-      if (pronostico_local === resultado_local && pronostico_visita === resultado_visitante) {
-        puntosGanados = puntosExacto;
-      }
-      // 2. Verificar diferencia de goles
-      else if (Math.abs(pronostico_local - pronostico_visita) === Math.abs(resultado_local - resultado_visitante)) {
-        // Además, debe coincidir el signo (quién gana)
-        const signoPronostico = getSigno(pronostico_local, pronostico_visita);
-        const signoResultado = getSigno(resultado_local, resultado_visitante);
-        
-        if (signoPronostico === signoResultado) {
-          puntosGanados = puntosDiferencia;
-        }
-      }
-      // 3. Verificar solo signo 1X2
-      else {
-        const signoPronostico = getSigno(pronostico_local, pronostico_visita);
-        const signoResultado = getSigno(resultado_local, resultado_visitante);
-        
-        if (signoPronostico === signoResultado) {
-          puntosGanados = puntosSigno;
-        }
-      }
-
-      // Multiplicar puntos por el bonus del partido
-      // NOTA: +2 pts por quien avanza NO van aquí, van en mundial_puntos_clasificacion (sin bonus)
-
-      // Para partidos de Final y Tercer Lugar (J7): verificar que el bracket virtual coincide
-      if ((subtipo === 'final' || subtipo === 'tercero_lugar') && puntosGanados > 0) {
-        const userBracket = bracketMap[usuario_id] || {};
-        let predLocal, predVisita;
-        if (subtipo === 'final') { predLocal = userBracket[1]; predVisita = userBracket[2]; }
-        else { predLocal = userBracket[3]; predVisita = userBracket[4]; }
-        const realTeams = new Set([equipo_local, equipo_visitante]);
-        const bracketMatch = predLocal && predVisita && realTeams.has(predLocal) && realTeams.has(predVisita);
-        if (!bracketMatch) puntosGanados = 0; // Equipos no coinciden → 0 pts
-      }
-
-      const puntosFinales = puntosGanados * bonusMultiplicador;
-
-      // Actualizar puntos en la base de datos
-      await pool.query(
-        'UPDATE mundial_pronosticos SET puntos = $1 WHERE id = $2',
-        [puntosFinales, id]
-      );
-
-      if (puntosFinales > 0) {
-        pronosticosActualizados++;
-        puntosAsignados += puntosFinales;
-      }
-    }
-
-    console.log(`✅ Puntos calculados: ${pronosticosActualizados} pronósticos actualizados, ${puntosAsignados} puntos totales asignados`);
-
-    // J3: clasificación a 16vos se calcula aquí (basada en tabla de grupos)
-    // J4-J7: clasificación (quien avanza) se calcula en POST /ganadores
-    if (!jornadaNumero || jornadaNumero === 3) {
-      await calcularPuntosClasificacionPorJornada(3, '16VOS');
-    }
-
-    // Actualizar ranking acumulado
-    await actualizarRankingAcumulado();
-
-    res.json({ 
-      mensaje: `✅ Puntajes calculados exitosamente para ${jornadaNumero ? `Jornada ${jornadaNumero}` : 'todas las jornadas'}`,
-      pronosticosActualizados,
-      puntosAsignados
-    });
-
+    res.json(await calcularPuntosMundial(req.body.jornadaNumero));
   } catch (error) {
     console.error('❌ Error calculando puntos Mundial:', error);
     res.status(500).json({ error: 'Error calculando puntos', details: error.message });
   }
 });
+
+export const calcularPuntosMundial = (jornadaNumero) => unoALaVez(() => calcularPuntos(jornadaNumero));
+
+// Jornadas que además dan puntos por acertar qué equipos avanzan
+const FASE_CLASIFICACION = { 3: '16VOS', 4: '8VOS', 5: 'CUARTOS', 6: 'SEMIFINALES', 7: 'FINAL' };
+
+async function calcularPuntos(jornadaNumero) {
+  console.log(`🎯 INICIO calcular puntos Mundial - Jornada: ${jornadaNumero || 'TODAS'}`);
+  
+  // Obtener reglas de puntuación
+  const reglasResult = await pool.query('SELECT * FROM mundial_puntuacion ORDER BY puntos DESC');
+  const reglas = reglasResult.rows;
+
+  // Construir consulta con filtro opcional de jornada
+  let query = `
+    SELECT 
+      mp.id,
+      mp.usuario_id,
+      mp.resultado_local as pronostico_local,
+      mp.resultado_visitante as pronostico_visita,
+      mp.quien_avanza as pronostico_quien_avanza,
+      p.id as partido_id,
+      p.resultado_local,
+      p.resultado_visitante,
+      p.quien_avanzo,
+      p.equipo_local,
+      p.equipo_visitante,
+      p.bonus,
+      p.subtipo,
+      mj.numero as jornada_numero
+    FROM mundial_pronosticos mp
+    INNER JOIN mundial_partidos p ON mp.partido_id = p.id
+    INNER JOIN mundial_jornadas mj ON mp.jornada_id = mj.id
+    WHERE p.resultado_local IS NOT NULL 
+      AND p.resultado_visitante IS NOT NULL`;
+
+  const params = [];
+  if (jornadaNumero) {
+    query += ` AND mj.numero = $1`;
+    params.push(jornadaNumero);
+  }
+
+  const pronosticosResult = await pool.query(query, params);
+
+  // Pre-cargar brackets virtuales de J7 si hay partidos de final/tercero
+  const bracketMap = {}; // usuario_id → {1:equipo, 2:equipo, 3:equipo, 4:equipo}
+  const tieneJ7FinalOTercero = pronosticosResult.rows.some(p => p.subtipo === 'final' || p.subtipo === 'tercero_lugar');
+  if (tieneJ7FinalOTercero) {
+    const brackets = await pool.query(`SELECT usuario_id, equipo, posicion FROM mundial_pronosticos_final_virtual`);
+    brackets.rows.forEach(b => {
+      if (!bracketMap[b.usuario_id]) bracketMap[b.usuario_id] = {};
+      bracketMap[b.usuario_id][b.posicion] = b.equipo;
+    });
+  }
+
+  let pronosticosActualizados = 0;
+  let puntosAsignados = 0;
+
+  // Calcular puntos para cada pronóstico
+  for (const pronostico of pronosticosResult.rows) {
+    const {
+      id,
+      usuario_id,
+      pronostico_local,
+      pronostico_visita,
+      pronostico_quien_avanza,
+      resultado_local,
+      resultado_visitante,
+      quien_avanzo,
+      bonus,
+      subtipo,
+      jornada_numero,
+      equipo_local,
+      equipo_visitante
+    } = pronostico;
+
+    // Bonus del partido (x1, x2, x3, etc.)
+    const bonusMultiplicador = bonus || 1;
+
+    // Determinar la fase según el número de jornada
+    const fase = getFaseDeJornada(jornada_numero, subtipo);
+    
+    // Obtener reglas de puntuación para esta fase
+    const puntosSigno = reglas.find(r => r.fase === fase && r.concepto.includes('Signo 1X2'))?.puntos || 1;
+    const puntosDiferencia = reglas.find(r => r.fase === fase && r.concepto.includes('Diferencia de goles'))?.puntos || 3;
+    const puntosExacto = reglas.find(r => r.fase === fase && r.concepto.includes('Resultado exacto'))?.puntos || 5;
+
+    let puntosGanados = 0;
+    
+    // 1. Verificar resultado exacto (mayor puntuación)
+    if (pronostico_local === resultado_local && pronostico_visita === resultado_visitante) {
+      puntosGanados = puntosExacto;
+    }
+    // 2. Verificar diferencia de goles
+    else if (Math.abs(pronostico_local - pronostico_visita) === Math.abs(resultado_local - resultado_visitante)) {
+      // Además, debe coincidir el signo (quién gana)
+      const signoPronostico = getSigno(pronostico_local, pronostico_visita);
+      const signoResultado = getSigno(resultado_local, resultado_visitante);
+      
+      if (signoPronostico === signoResultado) {
+        puntosGanados = puntosDiferencia;
+      }
+    }
+    // 3. Verificar solo signo 1X2
+    else {
+      const signoPronostico = getSigno(pronostico_local, pronostico_visita);
+      const signoResultado = getSigno(resultado_local, resultado_visitante);
+      
+      if (signoPronostico === signoResultado) {
+        puntosGanados = puntosSigno;
+      }
+    }
+
+    // Multiplicar puntos por el bonus del partido
+    // NOTA: +2 pts por quien avanza NO van aquí, van en mundial_puntos_clasificacion (sin bonus)
+
+    // Para partidos de Final y Tercer Lugar (J7): verificar que el bracket virtual coincide
+    if ((subtipo === 'final' || subtipo === 'tercero_lugar') && puntosGanados > 0) {
+      const userBracket = bracketMap[usuario_id] || {};
+      let predLocal, predVisita;
+      if (subtipo === 'final') { predLocal = userBracket[1]; predVisita = userBracket[2]; }
+      else { predLocal = userBracket[3]; predVisita = userBracket[4]; }
+      const realTeams = new Set([equipo_local, equipo_visitante]);
+      const bracketMatch = predLocal && predVisita && realTeams.has(predLocal) && realTeams.has(predVisita);
+      if (!bracketMatch) puntosGanados = 0; // Equipos no coinciden → 0 pts
+    }
+
+    const puntosFinales = puntosGanados * bonusMultiplicador;
+
+    // Actualizar puntos en la base de datos
+    await pool.query(
+      'UPDATE mundial_pronosticos SET puntos = $1 WHERE id = $2',
+      [puntosFinales, id]
+    );
+
+    if (puntosFinales > 0) {
+      pronosticosActualizados++;
+      puntosAsignados += puntosFinales;
+    }
+  }
+
+  console.log(`✅ Puntos calculados: ${pronosticosActualizados} pronósticos actualizados, ${puntosAsignados} puntos totales asignados`);
+
+  for (const [jornada, fase] of Object.entries(FASE_CLASIFICACION)) {
+    if (!jornadaNumero || Number(jornadaNumero) === Number(jornada)) {
+      await calcularPuntosClasificacionPorJornada(Number(jornada), fase);
+    }
+  }
+
+  // Actualizar ranking acumulado
+  await actualizarRankingAcumulado();
+
+  return {
+    mensaje: `✅ Puntajes calculados exitosamente para ${jornadaNumero ? `Jornada ${jornadaNumero}` : 'todas las jornadas'}`,
+    pronosticosActualizados,
+    puntosAsignados
+  };
+}
 
 // POST /api/mundial-calcular/ganador-fase-grupos — Ganador acumulado J1+J2+J3
 router.post('/ganador-fase-grupos', verifyToken, authorizeRoles('admin'), async (req, res) => {
@@ -293,14 +301,8 @@ router.post('/ganadores', verifyToken, authorizeRoles('admin'), async (req, res)
 
     // Para J4-J7: calcular primero los puntos de clasificación (quien avanza en empates)
     // SIN bonus — van a mundial_puntos_clasificacion por separado
-    if (jNum === 4) {
-      await calcularPuntosClasificacionPorJornada(4, '8VOS');
-    } else if (jNum === 5) {
-      await calcularPuntosClasificacionPorJornada(5, 'CUARTOS');
-    } else if (jNum === 6) {
-      await calcularPuntosClasificacionPorJornada(6, 'SEMIFINALES');
-    } else if (jNum === 7) {
-      await calcularPuntosClasificacionPorJornada(7, 'FINAL');
+    if (jNum >= 4 && FASE_CLASIFICACION[jNum]) {
+      await unoALaVez(() => calcularPuntosClasificacionPorJornada(jNum, FASE_CLASIFICACION[jNum]));
     }
 
     await calcularGanadoresJornada(jNum);
@@ -638,7 +640,8 @@ async function calcularPuntosClasificacionPorJornada(jornadaNumero, faseClasif) 
       const real32 = new Set();
       for (const grupo of grupos) {
         const tabla = await calcularTablaOficial(grupo, [1, 2, 3]);
-        if (tabla.length >= 2 && tabla[0].pj > 0) {
+        // Solo grupos terminados: antes de eso los dos primeros todavía pueden cambiar
+        if (tabla.length >= 2 && tabla.every(e => e.pj === tabla.length - 1)) {
           real32.add(tabla[0].nombre);
           real32.add(tabla[1].nombre);
         }

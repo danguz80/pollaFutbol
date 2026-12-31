@@ -12,20 +12,24 @@ const COLUMNAS_CLUBES = { local: 'nombre_local', visita: 'nombre_visita', golesL
 export const COMPETENCIAS = {
   torneo_nacional: {
     nombre: 'Torneo Nacional', liga: 'chi.1', partidos: 'partidos', jornadas: 'jornadas',
+    pronosticos: 'pronosticos',
     url: '/jornada', ...COLUMNAS_CLUBES,
   },
   libertadores: {
     nombre: 'Libertadores', liga: 'conmebol.libertadores', partidos: 'libertadores_partidos',
-    jornadas: 'libertadores_jornadas', equipos: 'libertadores_equipos', url: '/libertadores/jornada', ...COLUMNAS_CLUBES,
+    jornadas: 'libertadores_jornadas', pronosticos: 'libertadores_pronosticos',
+    equipos: 'libertadores_equipos', url: '/libertadores/jornada', ...COLUMNAS_CLUBES,
     fases: { 'group-stage': [1, 2, 3, 4, 5, 6], 'round-of-16': [7, 8], quarterfinals: [9], semifinals: [10], final: [10] },
   },
   sudamericana: {
     nombre: 'Sudamericana', liga: 'conmebol.sudamericana', partidos: 'sudamericana_partidos',
-    jornadas: 'sudamericana_jornadas', equipos: 'sudamericana_equipos', url: '/sudamericana/jornada', ...COLUMNAS_CLUBES,
+    jornadas: 'sudamericana_jornadas', pronosticos: 'sudamericana_pronosticos',
+    equipos: 'sudamericana_equipos', url: '/sudamericana/jornada', ...COLUMNAS_CLUBES,
     fases: { 'group-stage': [1, 2, 3, 4, 5, 6], 'knockout-round-playoffs': [7], 'round-of-16': [8], quarterfinals: [9], semifinals: [10], final: [10] },
   },
   mundial: {
     nombre: 'Mundial', liga: 'fifa.world', partidos: 'mundial_partidos', jornadas: 'mundial_jornadas',
+    pronosticos: 'mundial_pronosticos',
     equipos: 'mundial_equipos', url: '/mundial/jornada', sedeNeutral: true,
     local: 'equipo_local', visita: 'equipo_visitante', golesLocal: 'resultado_local', golesVisita: 'resultado_visitante',
     fases: { 'group-stage': [1, 2, 3], 'round-of-32': [4], 'round-of-16': [5], quarterfinals: [6], semifinals: [7], '3rd-place-match': [7], final: [7] },
@@ -321,17 +325,20 @@ export async function importarFixture(clave, temporada) {
   return { encontrados: eventos.length, equipos, creados, resultados };
 }
 
+// Todos los partidos de la jornada, también los que aún no empiezan. La final de las
+// copas se omite mientras no se conozcan los finalistas.
 export async function marcadoresJornada(clave, numero) {
   const c = COMPETENCIAS[clave];
   const { rows } = await pool.query(
-    `SELECT p.id, p.${c.local} AS local, p.${c.visita} AS visita, p.espn_estado AS estado,
+    `SELECT p.id, p.${c.local} AS local, p.${c.visita} AS visita, p.fecha,
+            CASE WHEN p.${c.golesLocal} IS NOT NULL THEN 'FINAL' ELSE p.espn_estado END AS estado,
             COALESCE(p.${c.golesLocal}, p.espn_local) AS goles_local,
             COALESCE(p.${c.golesVisita}, p.espn_visita) AS goles_visita,
             p.entretiempo_local, p.entretiempo_visita
             ${c.sedeNeutral ? ', p.quien_avanzo' : c.fases ? ', p.penales_local, p.penales_visita' : ''}
      FROM ${c.partidos} p
      INNER JOIN ${c.jornadas} j ON j.id = p.jornada_id
-     WHERE j.numero = $1 AND p.espn_estado IS NOT NULL
+     WHERE j.numero = $1 AND p.${c.local} NOT LIKE 'Ganador SF%'
      ORDER BY p.fecha, p.id`,
     [numero]
   );

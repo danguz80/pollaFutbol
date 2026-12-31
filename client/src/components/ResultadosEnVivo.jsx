@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { getLogoEquipo as logoLibertadores } from '../utils/libertadoresLogos';
+import { getLogoEquipo as logoSudamericana } from '../utils/sudamericanaLogos';
+import { getMundialLogoPorNombre } from '../utils/mundialLogos';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -11,7 +14,27 @@ const ESTADOS = {
   FINAL: { texto: 'Final', clase: 'bg-dark' },
 };
 
-// Marcadores automáticos de la jornada. No muestra nada si todavía no empieza ningún partido.
+const LOGOS = {
+  torneo_nacional: logoLibertadores,
+  libertadores: logoLibertadores,
+  sudamericana: logoSudamericana,
+  mundial: getMundialLogoPorNombre,
+};
+
+const enChile = (fecha, opciones) =>
+  new Date(fecha).toLocaleString('es-CL', { timeZone: 'America/Santiago', ...opciones });
+
+function Logo({ competencia, equipo }) {
+  const src = LOGOS[competencia](equipo);
+  if (!src) return null;
+  return <img src={src} alt="" style={{ width: 32, height: 32, objectFit: 'contain', flexShrink: 0 }} />;
+}
+
+// Un partido que ya debió empezar y sigue sin marcador está atrasado o suspendido
+const tieneHorario = (fecha) => fecha && Date.now() - new Date(fecha) < 30 * 60 * 1000;
+
+// Marcadores automáticos de la jornada. Aparece al empezar el primer partido y
+// muestra también los que faltan por jugar, con su día y hora.
 export default function ResultadosEnVivo({ competencia, jornada }) {
   const [partidos, setPartidos] = useState([]);
 
@@ -34,7 +57,7 @@ export default function ResultadosEnVivo({ competencia, jornada }) {
     };
   }, [competencia, jornada]);
 
-  if (partidos.length === 0) return null;
+  if (!partidos.some(p => p.estado)) return null;
 
   return (
     <div className="card my-4 text-start">
@@ -42,16 +65,30 @@ export default function ResultadosEnVivo({ competencia, jornada }) {
       <ul className="list-group list-group-flush">
         {partidos.map(p => {
           const estado = ESTADOS[p.estado];
-          const hayEntretiempo = p.entretiempo_local !== null && p.estado !== 'ENTRETIEMPO';
+          const conHorario = tieneHorario(p.fecha);
+          const marcador = estado ? `${p.goles_local} - ${p.goles_visita}`
+            : conHorario ? enChile(p.fecha, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+            : 'vs';
+          const hayEntretiempo = estado && p.entretiempo_local !== null && p.estado !== 'ENTRETIEMPO';
           return (
             <li key={p.id} className="list-group-item">
               <div className="d-flex align-items-center gap-2">
                 <span className="fw-semibold text-end" style={{ flex: '1 1 0' }}>{p.local}</span>
-                <span className="fw-bold fs-5 text-nowrap px-2">{p.goles_local} - {p.goles_visita}</span>
+                <Logo competencia={competencia} equipo={p.local} />
+                <span className="fw-bold fs-5 text-nowrap text-center" style={{ minWidth: 58 }}>
+                  {marcador}
+                </span>
+                <Logo competencia={competencia} equipo={p.visita} />
                 <span className="fw-semibold" style={{ flex: '1 1 0' }}>{p.visita}</span>
               </div>
               <div className="text-center small mt-1">
-                <span className={`badge ${estado.clase}`}>{estado.texto}</span>
+                {estado ? (
+                  <span className={`badge ${estado.clase}`}>{estado.texto}</span>
+                ) : (
+                  <span className="text-muted">
+                    🕒 {conHorario ? enChile(p.fecha, { weekday: 'long', day: 'numeric', month: 'long' }) : 'Horario por confirmar'}
+                  </span>
+                )}
                 {hayEntretiempo && (
                   <span className="text-muted ms-2">Entretiempo: {p.entretiempo_local} - {p.entretiempo_visita}</span>
                 )}

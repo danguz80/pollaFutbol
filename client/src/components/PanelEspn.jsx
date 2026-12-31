@@ -47,7 +47,7 @@ export default function PanelEspn({ competencia, importar = false, onActualizado
       <div className="card-header fw-bold">⚡ Resultados automáticos</div>
       <div className="card-body">
         <p className="text-muted">
-          Los horarios, el entretiempo y el resultado final se cargan solos. Si ingresas un resultado a mano, se respeta el tuyo.
+          Los horarios, el entretiempo y el resultado final se cargan solos, y los puntos se calculan cada 5 minutos desde que empieza la jornada. Si ingresas un resultado a mano, se respeta el tuyo.
           {importar && ' Importa el fixture después del sorteo y repítelo cada vez que se definan los cruces de una nueva fase.'}
         </p>
         <div className="d-flex flex-wrap gap-2 align-items-center">
