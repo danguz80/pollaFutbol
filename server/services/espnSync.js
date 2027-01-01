@@ -14,6 +14,13 @@ export const COMPETENCIAS = {
     nombre: 'Torneo Nacional', liga: 'chi.1', partidos: 'partidos', jornadas: 'jornadas',
     pronosticos: 'pronosticos',
     url: '/jornada', ...COLUMNAS_CLUBES,
+    totalJornadas: 30,
+    // Así se llaman en la app (logos y estadísticas)
+    nombres: {
+      'Universidad de Chile': 'U. de Chile',
+      'Universidad Católica': 'U. Católica',
+      'Universidad de Concepción': 'U. de Concepción',
+    },
   },
   libertadores: {
     nombre: 'Libertadores', liga: 'conmebol.libertadores', partidos: 'libertadores_partidos',
@@ -217,12 +224,13 @@ export async function sincronizarTodo() {
   }
 }
 
-// En fase de grupos ESPN no entrega la fecha: es el enésimo partido de cada equipo.
+// En la liga y en fase de grupos ESPN no entrega la fecha: es el enésimo partido de cada equipo.
 // En llaves a dos jornadas (octavos de Libertadores) la primera es la ida.
 function asignarJornadas(c, eventos) {
   const jugados = {};
+  const liga = Array.from({ length: c.totalJornadas || 0 }, (_, i) => i + 1);
   return eventos.map(ev => {
-    const posibles = c.fases[ev.fase];
+    const posibles = c.fases ? c.fases[ev.fase] : liga;
     if (posibles.length === 1) return { ...ev, jornada: posibles[0] };
     const [l, v] = [ev.local, ev.visita].map(e => `${ev.fase}|${e}`);
     const n = Math.max(jugados[l] || 0, jugados[v] || 0);
@@ -259,34 +267,49 @@ async function importarEquipos(db, c, eventos) {
   return creados;
 }
 
-// Crea los partidos que falten de la temporada. Nunca borra ni duplica, así que se
-// puede repetir cada vez que se definan los cruces de una nueva fase.
+// Crea los partidos que falten de la temporada y actualiza fecha y hora de los que ya
+// están. Nunca borra ni duplica, así que se puede repetir cuando haya novedades.
 export async function importarFixture(clave, temporada) {
   const c = COMPETENCIAS[clave];
   // La Final y el 3er lugar los crea la app al terminar las semifinales
   const eventos = asignarJornadas(c, (await obtenerPartidosEspn(c.liga, temporada))
-    .filter(ev => c.fases[ev.fase] && !['final', '3rd-place-match'].includes(ev.fase)));
+    .filter(ev => !c.fases || (c.fases[ev.fase] && !['final', '3rd-place-match'].includes(ev.fase))));
 
   const db = await pool.connect();
   const creados = {};
   let equipos = 0;
+  let horarios = 0;
   try {
     await db.query('BEGIN');
     const { rows: jornadas } = await db.query(`SELECT id, numero FROM ${c.jornadas}`);
     const jornadaId = new Map(jornadas.map(j => [j.numero, j.id]));
     const partidos = await leerPartidos(c, db);
-    equipos = await importarEquipos(db, c, eventos);
+    if (!c.fases && partidos.some(p => p.fecha && p.fecha.getFullYear() !== temporada)) {
+      throw new Error('todavía hay partidos de otra temporada. Elimina primero los datos del torneo anterior');
+    }
+    // Con partidos ya reprogramados el orden deja de indicar la jornada
+    const enJornada = (n) => eventos.filter(ev => ev.jornada === n).length;
+    if (!c.fases && !partidos.length && eventos.some(ev => enJornada(ev.jornada) !== enJornada(1))) {
+      throw new Error('hay partidos reprogramados y no se puede saber su jornada. Pega el fixture a mano y vuelve a importar para traer las fechas');
+    }
+    if (c.equipos) equipos = await importarEquipos(db, c, eventos);
 
     // Si un equipo ya está en la app con otra escritura, se respeta esa
     const nombres = new Map(partidos.flatMap(p => [p.local, p.visita]).map(n => [claveEquipo(n), n]));
-    const nombre = (n) => nombres.get(claveEquipo(n)) || n;
+    const nombre = (n) => nombres.get(claveEquipo(n)) || c.nombres?.[n] || n;
 
     for (const ev of eventos) {
       const existente = buscarPartido(c, partidos, ev);
       if (existente) {
         await db.query(`UPDATE ${c.partidos} SET espn_id = $1, fecha = $2 WHERE id = $3`, [ev.id, ev.fecha, existente.id]);
+        if (existente.fecha?.getTime() !== ev.fecha.getTime()) horarios++;
         existente.espn_id = ev.id;
         continue;
+      }
+      if (!c.fases && !ev.jornada) continue;
+      if (c.totalJornadas && !jornadaId.has(ev.jornada)) {
+        const { rows } = await db.query(`INSERT INTO ${c.jornadas} (numero, cerrada) VALUES ($1, false) RETURNING id`, [ev.jornada]);
+        jornadaId.set(ev.jornada, rows[0].id);
       }
       if (!jornadaId.has(ev.jornada)) throw new Error(`No existe la jornada ${ev.jornada} para ${ev.local} vs ${ev.visita}`);
 
@@ -295,6 +318,9 @@ export async function importarFixture(clave, temporada) {
       if (c.sedeNeutral) {
         columnas.push('grupo', 'subtipo');
         valores.push(ev.grupo, ev.fase === 'semifinals' ? 'semifinal' : null);
+      } else if (!c.fases) {
+        columnas.push('status');
+        valores.push('NS');
       }
       await db.query(
         `INSERT INTO ${c.partidos} (${columnas.join(', ')}) VALUES (${valores.map((_, i) => `$${i + 1}`).join(', ')})`,
@@ -322,7 +348,8 @@ export async function importarFixture(clave, temporada) {
 
   // Si se importa con la temporada en curso, completa lo ya jugado sin avisar partido por partido
   const { resultados } = await sincronizarEventos(clave, eventos, false);
-  return { encontrados: eventos.length, equipos, creados, resultados };
+  const porConfirmar = eventos.filter(ev => ev.horaPorConfirmar).length;
+  return { encontrados: eventos.length, equipos, creados, horarios, porConfirmar, resultados };
 }
 
 // Todos los partidos de la jornada, también los que aún no empiezan. La final de las

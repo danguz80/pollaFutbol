@@ -90,6 +90,7 @@ function normalizarEvento(e) {
   return {
     id: String(e.id),
     fecha: new Date(e.date),
+    horaPorConfirmar: comp.timeValid === false,
     fase: e.season?.slug,
     grupo: comp.group?.name?.match(/^Grupo ([A-Z])$/)?.[1] || null,
     pais: PAISES[comp.venue?.address?.country] || '',

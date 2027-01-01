@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import AccesosDirectos from '../../components/AccesosDirectos';
+import PanelEspn from '../../components/PanelEspn';
 import { TEMPORADA_ACTUAL } from '../../utils/temporada';
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -202,12 +203,6 @@ export default function AdminTorneoNacional() {
           >
             📊 Resultados y Jornadas
           </button>
-          <button
-            className="btn btn-primary"
-            onClick={() => navigate('/admin/torneo-nacional/fixture')}
-          >
-            📋 Importar Fixture
-          </button>
           <button 
             className="btn btn-secondary"
             onClick={() => navigate('/admin')}
@@ -216,6 +211,14 @@ export default function AdminTorneoNacional() {
           </button>
         </div>
       </div>
+
+      <PanelEspn competencia="torneo_nacional" importar onActualizado={cargarEstadisticas} />
+      <p className="text-end small">
+        ¿No responde la carga automática?{' '}
+        <button className="btn btn-link btn-sm p-0 align-baseline" onClick={() => navigate('/admin/torneo-nacional/fixture')}>
+          Pegar el fixture a mano
+        </button>
+      </p>
 
       {/* Estado del respaldo */}
       <div className="card mb-4">
