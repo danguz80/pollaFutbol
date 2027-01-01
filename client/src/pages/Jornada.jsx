@@ -24,6 +24,8 @@ const LOGOS_EQUIPOS = {
   'U. de Concepción': '/logos_torneo_nacional/udeconce.png',
   "O'Higgins": '/logos_torneo_nacional/ohiggins.webp',
   'Palestino': '/logos_torneo_nacional/palestino.png',
+  'Cobreloa': '/logos_torneo_nacional/cobreloa.png',
+  'San Luis': '/logos_torneo_nacional/sanluis.png',
   'U. Católica': '/logos_torneo_nacional/uc.png',
   'U. de Chile': '/logos_torneo_nacional/udechile.png',
   'Unión Española': '/logos_torneo_nacional/union-espanola.png',

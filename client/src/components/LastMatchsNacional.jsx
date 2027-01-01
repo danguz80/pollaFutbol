@@ -9,6 +9,8 @@ const LOGOS_EQUIPOS = {
   "U. Católica": "/logos_torneo_nacional/uc.png",
   "Unión Española": "/logos_torneo_nacional/union-espanola.png",
   "Palestino": "/logos_torneo_nacional/palestino.png",
+  "Cobreloa": "/logos_torneo_nacional/cobreloa.png",
+  "San Luis": "/logos_torneo_nacional/sanluis.png",
   "Huachipato": "/logos_torneo_nacional/huachipato.png",
   "Cobresal": "/logos_torneo_nacional/cobresal.png",
   "Deportes Iquique": "/logos_torneo_nacional/iquique.png",

@@ -32,13 +32,10 @@ router.post('/:competencia/sincronizar', verifyToken, authorizeRoles('admin'), a
   }
 });
 
-// POST /api/espn/:competencia/importar { temporada } → crear los partidos que falten
+// POST /api/espn/:competencia/importar { temporada } → crear los partidos que falten y actualizar fecha y hora
 router.post('/:competencia/importar', verifyToken, authorizeRoles('admin'), async (req, res) => {
   const { competencia } = req.params;
   const temporada = Number(req.body?.temporada);
-  if (!COMPETENCIAS[competencia].fases) {
-    return res.status(400).json({ error: 'El fixture del Torneo Nacional se carga pegando el texto' });
-  }
   if (!Number.isInteger(temporada) || temporada < 2020 || temporada > 2100) {
     return res.status(400).json({ error: 'Temporada inválida' });
   }

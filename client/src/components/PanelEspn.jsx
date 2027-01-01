@@ -27,12 +27,20 @@ export default function PanelEspn({ competencia, importar = false, onActualizado
   };
 
   const importarFixture = () => {
-    if (!window.confirm(`¿Importar el fixture ${temporada}? Se crean solo los partidos que falten; no se borra nada.`)) return;
-    enviar('importar', { temporada }, ({ encontrados, equipos, creados }) => {
+    if (!window.confirm(`¿Importar el fixture ${temporada}? Se crean los partidos que falten y se actualizan las fechas y horarios; no se borra nada.`)) return;
+    enviar('importar', { temporada }, ({ encontrados, equipos, creados, horarios, porConfirmar }) => {
       if (encontrados === 0) return { tipo: 'warning', texto: `Todavía no hay fixture ${temporada} publicado. Prueba después del sorteo.` };
-      const jornadas = Object.entries(creados).map(([j, n]) => `J${j}: ${n}`);
-      if (jornadas.length === 0) return { tipo: 'info', texto: `El fixture ${temporada} ya está al día (${encontrados} partidos).` };
-      return { tipo: 'success', texto: `Partidos creados → ${jornadas.join(' · ')}${equipos ? `. Equipos nuevos: ${equipos}` : ''}` };
+      const jornadas = Object.entries(creados);
+      const total = jornadas.reduce((suma, [, n]) => suma + n, 0);
+      const detalle = [
+        total && `Partidos creados: ${total} (${jornadas.length > 10 ? `${jornadas.length} jornadas` : jornadas.map(([j, n]) => `J${j}: ${n}`).join(' · ')}).`,
+        equipos && `Equipos nuevos: ${equipos}.`,
+        horarios && `Fechas u horarios actualizados: ${horarios}.`,
+      ].filter(Boolean);
+      const sinCambios = detalle.length === 0;
+      if (sinCambios) detalle.push(`El fixture ${temporada} ya está al día (${encontrados} partidos).`);
+      if (porConfirmar) detalle.push(`Partidos con horario aún por confirmar: ${porConfirmar}.`);
+      return { tipo: sinCambios ? 'info' : 'success', texto: detalle.join(' ') };
     });
   };
 
@@ -48,7 +56,9 @@ export default function PanelEspn({ competencia, importar = false, onActualizado
       <div className="card-body">
         <p className="text-muted">
           Los horarios, el entretiempo y el resultado final se cargan solos, y los puntos se recalculan cada 5 minutos con el marcador del momento, desde que empieza la jornada. Si ingresas un resultado a mano, se respeta el tuyo.
-          {importar && ' Importa el fixture después del sorteo y repítelo cada vez que se definan los cruces de una nueva fase.'}
+          {importar && (competencia === 'torneo_nacional'
+            ? ' El botón importar crea las 30 jornadas; apriétalo de nuevo cuando se publiquen nuevas fechas y horarios para actualizarlos.'
+            : ' Importa el fixture después del sorteo y repítelo cada vez que se definan los cruces de una nueva fase o cambien los horarios.')}
         </p>
         <div className="d-flex flex-wrap gap-2 align-items-center">
           {importar && (
