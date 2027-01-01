@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import NavegacionMundial from "../components/NavegacionMundial";
 import { getMundialLogoPorNombre } from "../utils/mundialLogos";
 import { TEMPORADA_ACTUAL } from "../utils/temporada";
+import { obtenerJornadaActual } from '../utils/jornadaActual';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -32,6 +33,7 @@ export default function SimuladorMundial() {
         });
         const data = await res.json();
         setJornadas(data);
+        setJornadaSeleccionada((await obtenerJornadaActual('mundial')).ver);
       } catch (err) {
         console.error("Error cargando jornadas:", err);
       }

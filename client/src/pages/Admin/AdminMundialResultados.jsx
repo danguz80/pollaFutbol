@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { getMundialLogoPorNombre } from '../../utils/mundialLogos';
 import { TEMPORADA_ACTUAL } from '../../utils/temporada';
 import PanelEspn from "../../components/PanelEspn";
+import { obtenerJornadaActual } from '../../utils/jornadaActual';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -138,7 +139,7 @@ export default function AdminMundialResultados() {
       setJornadas(data);
       
       if (data.length > 0) {
-        setJornadaSeleccionada(String(data[0].numero));
+        setJornadaSeleccionada(String((await obtenerJornadaActual('mundial')).ver));
       }
     } catch (err) {
       console.error("Error al cargar jornadas:", err);

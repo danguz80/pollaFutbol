@@ -1,7 +1,7 @@
 import express from 'express';
 import { verifyToken } from '../middleware/verifyToken.js';
 import { authorizeRoles } from '../middleware/authorizeRoles.js';
-import { COMPETENCIAS, importarFixture, marcadoresJornada, sincronizarCompetencia } from '../services/espnSync.js';
+import { COMPETENCIAS, importarFixture, jornadaActual, marcadoresJornada, sincronizarCompetencia } from '../services/espnSync.js';
 
 const router = express.Router();
 
@@ -19,6 +19,16 @@ router.get('/:competencia/jornada/:numero', async (req, res) => {
   } catch (error) {
     console.error('Error obteniendo marcadores:', error);
     res.status(500).json({ error: 'No se pudieron obtener los marcadores' });
+  }
+});
+
+// GET /api/espn/:competencia/jornada-actual → jornada por defecto de los selectores
+router.get('/:competencia/jornada-actual', async (req, res) => {
+  try {
+    res.json(await jornadaActual(req.params.competencia));
+  } catch (error) {
+    console.error('Error obteniendo la jornada actual:', error);
+    res.status(500).json({ error: 'No se pudo obtener la jornada actual' });
   }
 });
 

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
 
-export default function JornadaSelector({ onSelect }) {
+export default function JornadaSelector({ value, onSelect }) {
   const [jornadas, setJornadas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -32,7 +32,7 @@ export default function JornadaSelector({ onSelect }) {
   if (error) return <p className="text-danger">{error}</p>;
 
   return (
-    <select className="form-select mt-3" onChange={(e) => onSelect(e.target.value)}>
+    <select className="form-select mt-3" value={value || ""} onChange={(e) => onSelect(e.target.value)}>
       <option value="">-- Selecciona una jornada --</option>
       {jornadas.map((j) => (
         <option key={j.id} value={j.numero}>

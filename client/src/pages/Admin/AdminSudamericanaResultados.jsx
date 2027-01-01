@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import NavegacionSudamericana from "../../components/NavegacionSudamericana";
 import { LogoEquipo } from "../../utils/sudamericanaLogos.jsx";
 import PanelEspn from "../../components/PanelEspn";
+import { obtenerJornadaActual } from '../../utils/jornadaActual';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -31,9 +32,8 @@ export default function AdminSudamericanaResultados() {
         const data = await res.json();
         setJornadas(data);
         
-        // Seleccionar última jornada por defecto
         if (data.length > 0) {
-          setJornadaSeleccionada(String(data[data.length - 1].numero));
+          setJornadaSeleccionada(String((await obtenerJornadaActual('sudamericana')).ver));
         }
       } catch (err) {
         console.error("Error al cargar jornadas:", err);

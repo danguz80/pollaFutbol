@@ -4,6 +4,7 @@ import JornadaSelector from "../components/JornadaSelector";
 import AccesosDirectos from "../components/AccesosDirectos";
 import CuentaRegresivaGlobal from "../components/CuentaRegresivaGlobal";
 import ResultadosEnVivo from "../components/ResultadosEnVivo";
+import { obtenerJornadaActual } from '../utils/jornadaActual';
 
 // Accede a la variable de entorno
 const API_BASE_URL = import.meta.env.VITE_API_URL;
@@ -100,9 +101,11 @@ export default function Jornada() {
 
   // Si viene número de jornada en la URL, seleccionarla automáticamente
   useEffect(() => {
-    if (id && jornadas.length > 0) {
-      const numeroJornada = parseInt(id, 10);
-      setJornadaSeleccionada(numeroJornada);
+    if (!id || jornadas.length === 0) return;
+    if (id === 'actual') {
+      obtenerJornadaActual('torneo_nacional').then(({ ingresar }) => setJornadaSeleccionada(ingresar));
+    } else {
+      setJornadaSeleccionada(parseInt(id, 10));
     }
   }, [id, jornadas]);
 
@@ -521,7 +524,7 @@ export default function Jornada() {
       <AccesosDirectos />
       <CuentaRegresivaGlobal />
       <JornadaSelector
-        jornadas={jornadas}
+        value={jornadaSeleccionada}
         onSelect={setJornadaSeleccionada}
       />
 
