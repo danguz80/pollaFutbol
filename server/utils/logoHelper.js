@@ -22,6 +22,8 @@ const LOGOS_EQUIPOS = {
   'Ñublense': 'ñublense.png',
   "O'Higgins": 'ohiggins.webp',
   'Palestino': 'palestino.png',
+  'Cobreloa': 'cobreloa.png',
+  'San Luis': 'sanluis.png',
   'U. Católica': 'uc.png',
   'U. de Chile': 'udechile.png',
   'U. Española': 'union-espanola.png',

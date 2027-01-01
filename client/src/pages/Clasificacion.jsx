@@ -29,6 +29,8 @@ const getLogoEquipo = (nombreEquipo) => {
     'Ñublense': '/logos_torneo_nacional/ñublense.png',
     "O'Higgins": '/logos_torneo_nacional/ohiggins.webp',
     'Palestino': '/logos_torneo_nacional/palestino.png',
+    'Cobreloa': '/logos_torneo_nacional/cobreloa.png',
+    'San Luis': '/logos_torneo_nacional/sanluis.png',
     'U. Católica': '/logos_torneo_nacional/uc.png',
     'U. de Chile': '/logos_torneo_nacional/udechile.png',
     'U. Española': '/logos_torneo_nacional/union-espanola.png',

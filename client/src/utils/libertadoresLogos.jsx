@@ -57,6 +57,8 @@ export const getLogoEquipo = (nombreEquipo) => {
     'huachipato': 'huachipato.png',
     'palestino': 'palestino.png',
     'cobresal': 'cobresal.png',
+    'cobreloa': 'cobreloa.png',
+    'sanluis': 'sanluis.png',
     'everton': 'everton.png',
     'audaxitaliano': 'audax.png',
     'unionlacalera': 'calera.png',
@@ -127,7 +129,7 @@ export const getLogoEquipo = (nombreEquipo) => {
     const equiposNacionales = ['colo-colo.png', 'udechile.png', 'uc.png', 'coquimbo.png', 'ohiggins.webp', 
       'huachipato.png', 'palestino.png', 'cobresal.png', 'everton.png', 'audax.png', 'calera.png', 
       'union-espanola.png', 'iquique.png', 'laserena.png', 'ñublense.png', 'limache.webp', 
-      'concepcion.png', 'udeconce.png'];
+      'concepcion.png', 'udeconce.png', 'cobreloa.png', 'sanluis.png'];
     
     if (equiposNacionales.includes(nombreArchivo)) {
       return `/logos_torneo_nacional/${nombreArchivo}`;
