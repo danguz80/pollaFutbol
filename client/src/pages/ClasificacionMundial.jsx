@@ -6,6 +6,7 @@ import NavegacionMundial from '../components/NavegacionMundial';
 import FireworksEffect from '../components/FireworksEffect';
 import { TEMPORADA_ACTUAL } from '../utils/temporada';
 import ResultadoPendiente from '../components/ResultadoPendiente';
+import { obtenerJornadaActual } from '../utils/jornadaActual';
 const API_URL = import.meta.env.VITE_API_URL;
 
 function useAuth() {
@@ -43,6 +44,7 @@ export default function ClasificacionMundial() {
   const [filtroNombre, setFiltroNombre] = useState('');
   const [filtroPartido, setFiltroPartido] = useState('');
   const [filtroJornada, setFiltroJornada] = useState('1');
+  const [jornadaInicial, setJornadaInicial] = useState('1');
 
   // Clasificados J3 (16vos de final)
   const [clasificadosGuardados, setClasificadosGuardados] = useState({});
@@ -120,14 +122,17 @@ export default function ClasificacionMundial() {
       const headers = { Authorization: `Bearer ${token}` };
 
       // Cargar partidos, jornadas y jugadores en paralelo
-      const [partidosRes, jornadasRes, jugadoresRes] = await Promise.all([
+      const [partidosRes, jornadasRes, jugadoresRes, jornadaActualRes] = await Promise.all([
         axios.get(`${API_URL}/api/mundial-clasificacion/partidos`, { headers }),
         axios.get(`${API_URL}/api/mundial-clasificacion/jornadas`, { headers }),
-        axios.get(`${API_URL}/api/mundial-clasificacion/jugadores`, { headers })
+        axios.get(`${API_URL}/api/mundial-clasificacion/jugadores`, { headers }),
+        obtenerJornadaActual('mundial')
       ]);
 
       setPartidos(partidosRes.data);
       setJornadas(jornadasRes.data);
+      setFiltroJornada(String(jornadaActualRes.ver));
+      setJornadaInicial(String(jornadaActualRes.ver));
       setJugadores(jugadoresRes.data);
     } catch (error) {
       console.error('Error cargando datos iniciales:', error);
@@ -701,7 +706,7 @@ export default function ClasificacionMundial() {
                 onClick={() => {
                   setFiltroNombre('');
                   setFiltroPartido('');
-                  setFiltroJornada('1');
+                  setFiltroJornada(jornadaInicial);
                 }}
               >
                 🔄 Limpiar Filtros

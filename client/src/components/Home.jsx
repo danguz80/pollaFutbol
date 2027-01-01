@@ -463,7 +463,7 @@ export default function Home() {
 
             {usuario && (
                 <>
-                    <div className="grid sm:grid-cols-2 gap-3 my-4 text-left">
+                    <div className="flex flex-wrap justify-center gap-3 my-4 [&>*]:w-full sm:[&>*]:w-[calc(50%-0.5rem)]">
                         <CuentaRegresivaGlobal />
                         <CuentaRegresivaLibertadores />
                         <CuentaRegresivaSudamericana />

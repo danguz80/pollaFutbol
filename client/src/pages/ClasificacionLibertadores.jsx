@@ -5,6 +5,7 @@ import FireworksEffect from '../components/FireworksEffect';
 import NavegacionLibertadores from '../components/NavegacionLibertadores';
 import { getLogoEquipo } from '../utils/libertadoresLogos';
 import ResultadoPendiente from '../components/ResultadoPendiente';
+import { obtenerJornadaActual } from '../utils/jornadaActual';
 const API_URL = import.meta.env.VITE_API_URL;
 
 export default function ClasificacionLibertadores() {
@@ -103,7 +104,7 @@ export default function ClasificacionLibertadores() {
 
   // Recargar rankings cuando cambia el modo de visualización
   useEffect(() => {
-    cargarRankings();
+    if (jornadas.length > 0) cargarRankings();
   }, [mostrarActual]);
 
   const cargarDatosIniciales = async () => {
@@ -119,14 +120,16 @@ export default function ClasificacionLibertadores() {
       const headers = { Authorization: `Bearer ${token}` };
 
       // Cargar partidos, jornadas y jugadores en paralelo
-      const [partidosRes, jornadasRes, jugadoresRes] = await Promise.all([
+      const [partidosRes, jornadasRes, jugadoresRes, jornadaActualRes] = await Promise.all([
         axios.get(`${API_URL}/api/libertadores-clasificacion/partidos`, { headers }),
         axios.get(`${API_URL}/api/libertadores-clasificacion/jornadas`, { headers }),
-        axios.get(`${API_URL}/api/libertadores-clasificacion/jugadores`, { headers })
+        axios.get(`${API_URL}/api/libertadores-clasificacion/jugadores`, { headers }),
+        obtenerJornadaActual('libertadores')
       ]);
 
       setPartidos(partidosRes.data);
       setJornadas(jornadasRes.data);
+      setFiltroJornada(String(jornadaActualRes.ver));
       setJugadores(jugadoresRes.data);
       
       if (jornadasRes.data.length === 0) {

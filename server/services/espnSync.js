@@ -352,6 +352,32 @@ export async function importarFixture(clave, temporada) {
   return { encontrados: eventos.length, equipos, creados, horarios, porConfirmar, resultados };
 }
 
+// Jornada que muestran por defecto los selectores. Una jornada ya cerrada se sigue
+// mostrando mientras se juega y hasta un día después de su último partido.
+export async function jornadaActual(clave) {
+  const c = COMPETENCIAS[clave];
+  const { rows } = await pool.query(
+    `SELECT j.numero, j.cerrada,
+            COUNT(p.id) > 0 AND COUNT(p.id) = COUNT(p.${c.golesLocal}) AS jugada,
+            COALESCE(BOOL_OR(p.fecha BETWEEN $1 AND $2), false) AS en_curso
+     FROM ${c.jornadas} j
+     LEFT JOIN ${c.partidos} p ON p.jornada_id = j.id
+     WHERE j.numero <> 999
+     GROUP BY j.id, j.numero, j.cerrada
+     ORDER BY j.numero`,
+    [new Date(Date.now() - DIA), new Date(Date.now() + 7 * DIA)]
+  );
+  if (!rows.length) return { ingresar: null, ver: null };
+
+  const proxima = rows.findIndex(j => !j.cerrada && !j.jugada);
+  if (proxima === -1) return { ingresar: rows.at(-1).numero, ver: rows.at(-1).numero };
+  const anterior = rows[proxima - 1];
+  return {
+    ingresar: rows[proxima].numero,
+    ver: anterior?.en_curso ? anterior.numero : rows[proxima].numero,
+  };
+}
+
 // Todos los partidos de la jornada, también los que aún no empiezan. La final de las
 // copas se omite mientras no se conozcan los finalistas.
 export async function marcadoresJornada(clave, numero) {

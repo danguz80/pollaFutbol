@@ -5,6 +5,7 @@ import FireworksEffect from '../components/FireworksEffect';
 import NavegacionSudamericana from '../components/NavegacionSudamericana';
 import { getLogoEquipo } from '../utils/sudamericanaLogos';
 import ResultadoPendiente from '../components/ResultadoPendiente';
+import { obtenerJornadaActual } from '../utils/jornadaActual';
 const API_URL = import.meta.env.VITE_API_URL;
 
 export default function ClasificacionSudamericana() {
@@ -98,7 +99,7 @@ export default function ClasificacionSudamericana() {
 
   // Recargar rankings cuando cambia el modo de visualización
   useEffect(() => {
-    cargarRankings();
+    if (jornadas.length > 0) cargarRankings();
   }, [mostrarActual]);
 
   const cargarDatosIniciales = async () => {
@@ -114,14 +115,16 @@ export default function ClasificacionSudamericana() {
       const headers = { Authorization: `Bearer ${token}` };
 
       // Cargar partidos, jornadas y jugadores en paralelo
-      const [partidosRes, jornadasRes, jugadoresRes] = await Promise.all([
+      const [partidosRes, jornadasRes, jugadoresRes, jornadaActualRes] = await Promise.all([
         axios.get(`${API_URL}/api/sudamericana-clasificacion/partidos`, { headers }),
         axios.get(`${API_URL}/api/sudamericana-clasificacion/jornadas`, { headers }),
-        axios.get(`${API_URL}/api/sudamericana-clasificacion/jugadores`, { headers })
+        axios.get(`${API_URL}/api/sudamericana-clasificacion/jugadores`, { headers }),
+        obtenerJornadaActual('sudamericana')
       ]);
 
       setPartidos(partidosRes.data);
       setJornadas(jornadasRes.data);
+      setFiltroJornada(String(jornadaActualRes.ver));
       setJugadores(jugadoresRes.data);
       
     } catch (error) {

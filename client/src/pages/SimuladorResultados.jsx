@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import AccesosDirectos from "../components/AccesosDirectos";
+import { obtenerJornadaActual } from '../utils/jornadaActual';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -56,6 +57,7 @@ export default function SimuladorResultados() {
         const data = await res.json();
         const jornadasValidas = data.filter(j => j.numero !== 999);
         setJornadas(jornadasValidas);
+        if (jornadasValidas.length) setJornadaSeleccionada((await obtenerJornadaActual('torneo_nacional')).ver);
       } catch (err) {
         console.error("Error cargando jornadas:", err);
       }

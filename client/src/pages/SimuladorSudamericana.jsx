@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import NavegacionSudamericana from "../components/NavegacionSudamericana";
 import { getLogoEquipo } from "../utils/sudamericanaLogos.jsx";
+import { obtenerJornadaActual } from '../utils/jornadaActual';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -29,6 +30,7 @@ export default function SimuladorSudamericana() {
         });
         const data = await res.json();
         setJornadas(data);
+        setJornadaSeleccionada((await obtenerJornadaActual('sudamericana')).ver);
       } catch (err) {
         console.error("Error cargando jornadas:", err);
       }

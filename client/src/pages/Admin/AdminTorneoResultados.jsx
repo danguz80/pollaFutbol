@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AccesosDirectos from "../../components/AccesosDirectos";
 import PanelEspn from "../../components/PanelEspn";
+import { obtenerJornadaActual } from '../../utils/jornadaActual';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -55,27 +56,8 @@ export default function AdminTorneoResultados() {
         const data = await res.json();
         setJornadas(data);
         
-        // Buscar la última jornada que tenga pronósticos
-        const jornadasConPronosticos = data.filter(j => j.numero !== 999);
-        
-        // Consultar cuál es la última jornada con pronósticos
-        for (let i = jornadasConPronosticos.length - 1; i >= 0; i--) {
-          const jornada = jornadasConPronosticos[i];
-          try {
-            const resPronosticos = await fetch(`${API_BASE_URL}/api/pronosticos/jornada/${jornada.numero}`);
-            const pronosticos = await resPronosticos.json();
-            if (pronosticos && pronosticos.length > 0) {
-              setJornadaSeleccionada(String(jornada.numero));
-              break;
-            }
-          } catch (err) {
-            console.error(`Error verificando pronósticos jornada ${jornada.numero}:`, err);
-          }
-        }
-        
-        // Si no hay ninguna con pronósticos, seleccionar la última jornada
-        if (!jornadaSeleccionada && jornadasConPronosticos.length > 0) {
-          setJornadaSeleccionada(String(jornadasConPronosticos[jornadasConPronosticos.length - 1].numero));
+        if (data.length > 0) {
+          setJornadaSeleccionada(String((await obtenerJornadaActual('torneo_nacional')).ver));
         }
       } catch (err) {
         console.error("Error al cargar jornadas:", err);

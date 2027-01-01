@@ -6,6 +6,7 @@ import CuentaRegresivaGlobal from "../components/CuentaRegresivaGlobal";
 import { jwtDecode } from "jwt-decode";
 import Button from "../components/ui/Button";
 import ResultadoPendiente from '../components/ResultadoPendiente';
+import { obtenerJornadaActual } from '../utils/jornadaActual';
 // Accede a la variable de entorno
 const API_BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -85,7 +86,7 @@ export default function Clasificacion() {
     }
   }, []);
 
-  // Cargar jornadas y definir por defecto la última con pronósticos
+  // Cargar jornadas y definir la jornada por defecto
   useEffect(() => {
     const cargarJornadas = async () => {
       try {
@@ -94,28 +95,7 @@ export default function Clasificacion() {
         setJornadas(jornadas);
         
         if (!jornadaActual && jornadas.length) {
-          // Filtrar jornadas normales (excluir 999)
-          const jornadasNormales = jornadas.filter(j => j.numero !== 999);
-          
-          // Buscar la última jornada que tenga pronósticos
-          for (let i = jornadasNormales.length - 1; i >= 0; i--) {
-            const jornada = jornadasNormales[i];
-            try {
-              const resPronosticos = await fetch(`${API_BASE_URL}/api/pronosticos/jornada/${jornada.numero}`);
-              const pronosticos = await resPronosticos.json();
-              if (pronosticos && pronosticos.length > 0) {
-                setJornadaActual(jornada.numero);
-                return;
-              }
-            } catch (err) {
-              console.error(`Error verificando pronósticos jornada ${jornada.numero}:`, err);
-            }
-          }
-          
-          // Si no hay ninguna con pronósticos, seleccionar la última jornada normal
-          if (jornadasNormales.length > 0) {
-            setJornadaActual(jornadasNormales[jornadasNormales.length - 1].numero);
-          }
+          setJornadaActual((await obtenerJornadaActual('torneo_nacional')).ver);
         }
       } catch (err) {
         console.error("Error al cargar jornadas:", err);
